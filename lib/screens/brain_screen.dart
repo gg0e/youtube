@@ -7,6 +7,7 @@ import 'experiments_screen.dart';
 import 'inside_screen.dart';
 import 'weights_screen.dart';
 import 'simulator_screen.dart';
+import 'targets_screen.dart';
 
 class BrainScreen extends StatefulWidget {
   const BrainScreen({super.key});
@@ -60,6 +61,12 @@ class _BrainScreenState extends State<BrainScreen> {
               title: 'داخل الخوارزمية',
               subtitle: 'رحلة الفيديو خطوة بخطوة، وشنو بإيدك بكل خطوة',
               onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: InsideScreen()))),
+            ),
+            Tile(
+              leading: const IconBadge(CupertinoIcons.scope, Brand.green),
+              title: 'أرقامك المستهدفة',
+              subtitle: 'الأرقام اللي لازم توصلها بأول شهر حتى تنفجر',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: TargetsScreen()))),
             ),
             Tile(
               leading: const IconBadge(CupertinoIcons.chart_bar_square_fill, Brand.gold),

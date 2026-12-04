@@ -46,6 +46,33 @@ const experiments = <Experiment>[
   ),
 ];
 
+/// Concrete month-1 targets that separate rockets, and per-niche conversion. (targets.py)
+class Target {
+  const Target(this.name, this.rocketValue, this.restValue, this.lift, this.line, this.unit);
+  final String name, unit;
+  final double rocketValue, restValue, lift;
+  final double line;
+}
+
+const targets = <Target>[
+  Target('مشاهدات لكل فيديو (أول شهر)', 90922, 3056, 7.0, 22000, 'مشاهدة'),
+  Target('تحويل: مشتركين لكل 1000 مشاهدة', 34.3, 29.1, 1.2, 22, 'مشترك'),
+];
+
+/// Median subs per 1000 views that rocket channels hit, by category.
+const conversionByCategory = <(String, double)>[
+  ('People & Blogs', 50.3),
+  ('Gaming', 49.5),
+  ('Comedy', 47.1),
+  ('Science & Tech', 38.1),
+  ('Entertainment', 27.8),
+  ('Howto & Style', 26.5),
+  ('Music', 20.3),
+  ('Education', 18.6),
+  ('Sports', 14.9),
+  ('Film & Animation', 7.3),
+];
+
 /// Decision window: how good our rocket prediction is using only data up to each week.
 /// Higher = YouTube has effectively "decided" by then. (deep_secrets.py)
 const decisionWindow = <(String, double)>[
