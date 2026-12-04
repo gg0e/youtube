@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/brain.dart';
 import '../theme.dart';
+import 'inside_screen.dart';
 import 'simulator_screen.dart';
 
 class BrainScreen extends StatefulWidget {
@@ -49,6 +50,16 @@ class _BrainScreenState extends State<BrainScreen> {
               ),
             ),
           ),
+        ),
+        SliverToBoxAdapter(
+          child: Section(children: [
+            Tile(
+              leading: const IconBadge(CupertinoIcons.flowchart_fill, Brand.purple),
+              title: 'داخل الخوارزمية',
+              subtitle: 'رحلة الفيديو خطوة بخطوة، وشنو بإيدك بكل خطوة',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: InsideScreen()))),
+            ),
+          ]),
         ),
         SliverToBoxAdapter(
           child: Padding(
