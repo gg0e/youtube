@@ -1,0 +1,38 @@
+# Builds an unsigned iPhone app (.ipa) on GitHub's Mac machines.
+# Download it from the run's "Artifacts" and install it with Sideloadly on Windows
+# using your Apple ID (free accounts must re-install every 7 days).
+name: Build iPhone app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter test
+
+      - name: Build without signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -qr youtube_lab.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: youtube_lab-ipa
+          path: youtube_lab.ipa
+          retention-days: 30
