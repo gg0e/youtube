@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../data/brain.dart';
 import '../theme.dart';
+import 'experiments_screen.dart';
 import 'inside_screen.dart';
+import 'weights_screen.dart';
 import 'simulator_screen.dart';
 
 class BrainScreen extends StatefulWidget {
@@ -58,6 +60,18 @@ class _BrainScreenState extends State<BrainScreen> {
               title: 'داخل الخوارزمية',
               subtitle: 'رحلة الفيديو خطوة بخطوة، وشنو بإيدك بكل خطوة',
               onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: InsideScreen()))),
+            ),
+            Tile(
+              leading: const IconBadge(CupertinoIcons.chart_bar_square_fill, Brand.gold),
+              title: 'الأوزان الثقيلة',
+              subtitle: 'نماذج تقلّد يوتيوب وتكشف شنو أكثر شي يأثر',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: WeightsScreen()))),
+            ),
+            Tile(
+              leading: const IconBadge(CupertinoIcons.lab_flask_solid, Brand.teal),
+              title: 'تجاربنا المباشرة',
+              subtitle: 'تجارب سويناها على يوتيوب نفسه، بالأرقام',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: ExperimentsScreen()))),
             ),
           ]),
         ),
