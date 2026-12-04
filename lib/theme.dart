@@ -4,8 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Visual identity of "مختبر" — one brand colour, neutral iOS-style greys, light + dark.
 class Brand {
-  static const red = Color(0xFFE8364F);
-  static const redDark = Color(0xFFC71F3A);
+  static const red = Color(0xFFE8461A);
+  static const gold = Color(0xFFE8962E);
+  static const cream = Color(0xFFF3DBB7);
+  static const navy = Color(0xFF070A18);
+  static const redDark = Color(0xFFC2330C);
   static const blue = Color(0xFF0A84FF);
   static const green = Color(0xFF30B868);
   static const orange = Color(0xFFFF9F0A);
@@ -35,12 +38,12 @@ class Palette {
     fill: Color(0xFFEDEDF2),
   );
   static const dark = Palette(
-    background: Colors.black,
-    surface: Color(0xFF1C1C1E),
-    text: Color(0xFFF5F5F7),
-    secondary: Color(0xFF8E8E93),
-    separator: Color(0xFF2E2E31),
-    fill: Color(0xFF2C2C2E),
+    background: Color(0xFF05070F),
+    surface: Color(0xFF121626),
+    text: Color(0xFFF5F2EC),
+    secondary: Color(0xFF8C91A6),
+    separator: Color(0xFF232840),
+    fill: Color(0xFF1E2337),
   );
 
   static Palette of(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? dark : light;
@@ -71,57 +74,16 @@ ThemeData buildTheme(Brightness b) {
   );
 }
 
-/// The app logo: a red rounded square with a play mark and a small "signal" dot.
+/// The app logo (the designed icon).
 class LabLogo extends StatelessWidget {
   const LabLogo({super.key, this.size = 28});
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: CustomPaint(painter: _LogoPainter()));
-}
-
-class _LogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final w = s.width;
-    final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(w * 0.27));
-    canvas.drawRRect(
-      r,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Brand.red, Brand.redDark],
-        ).createShader(Offset.zero & s),
-    );
-    final white = Paint()..color = Colors.white;
-    final play = Path()
-      ..moveTo(w * 0.30, w * 0.30)
-      ..lineTo(w * 0.30, w * 0.74)
-      ..lineTo(w * 0.66, w * 0.52)
-      ..close();
-    canvas.drawPath(play, white);
-    canvas.drawPath(
-      play,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.07
-        ..strokeJoin = StrokeJoin.round,
-    );
-    final c = Offset(w * 0.70, w * 0.30);
-    canvas.drawCircle(c, w * 0.05, white);
-    final arc = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.035;
-    for (final r in [w * 0.12, w * 0.20]) {
-      canvas.drawArc(Rect.fromCircle(center: c, radius: r), -1.40, 1.57, false, arc);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.23),
+        child: Image.asset('assets/logo.png', width: size, height: size, filterQuality: FilterQuality.high),
+      );
 }
 
 /// iOS-style grouped section with an optional header and footer.
