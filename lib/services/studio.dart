@@ -158,6 +158,30 @@ class Studio {
   }
 }
 
+/// Numbers YouTube uses for the Partner Program: watch hours (12 months) and Shorts views (90 days).
+extension StudioMonetization on Studio {
+  Future<({double watchHours, num shortsViews})> monetization() async {
+    final end = DateTime.now();
+    final hours = _rows(await _report({
+      'startDate': Studio._d(end.subtract(const Duration(days: 365))),
+      'endDate': Studio._d(end),
+      'metrics': 'estimatedMinutesWatched',
+    }));
+    num shorts = 0;
+    try {
+      for (final (type, m) in _keyed(await _report({
+        'startDate': Studio._d(end.subtract(const Duration(days: 90))),
+        'endDate': Studio._d(end),
+        'dimensions': 'creatorContentType',
+        'metrics': 'views',
+      }))) {
+        if (type == 'SHORTS') shorts += m['views'] ?? 0;
+      }
+    } catch (_) {}
+    return (watchHours: ((hours.isEmpty ? 0 : hours.first['estimatedMinutesWatched'] ?? 0) / 60).toDouble(), shortsViews: shorts);
+  }
+}
+
 class StudioVideo {
   StudioVideo(this.id, this.m, this.impressions, this.ctr);
   final String id;

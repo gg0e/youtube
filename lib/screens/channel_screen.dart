@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/brain.dart';
 import '../data/launch.dart';
 import '../theme.dart';
+import 'growth_sections.dart';
 
 /// "قناتك الجديدة": best niche for each audience + the launch plan for the first videos.
 class ChannelScreen extends StatefulWidget {
@@ -13,7 +14,7 @@ class ChannelScreen extends StatefulWidget {
 }
 
 class _ChannelScreenState extends State<ChannelScreen> {
-  int audience = 0;
+  int audience = 0, section = 0;
   final done = <int>{};
 
   @override
@@ -21,9 +22,35 @@ class _ChannelScreenState extends State<ChannelScreen> {
     final p = Palette.of(context);
     final a = audience == 0 ? arabic : english;
     final top = a.picks.first;
+    final tabs = SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+        child: Segmented(
+          options: const {0: 'المجال', 1: '30 يوم', 2: 'الربح', 3: 'أفكار'},
+          value: section,
+          onChanged: (v) => setState(() => section = v),
+        ),
+      ),
+    );
+    if (section != 0) {
+      return LargeTitlePage(
+        title: 'قناتي',
+        slivers: [
+          tabs,
+          SliverToBoxAdapter(
+            child: switch (section) {
+              1 => const PlanView(),
+              2 => const MoneyView(),
+              _ => const IdeasView(),
+            },
+          ),
+        ],
+      );
+    }
     return LargeTitlePage(
-      title: 'قناتك الجديدة',
+      title: 'قناتي',
       slivers: [
+        tabs,
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),

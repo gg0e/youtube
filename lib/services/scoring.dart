@@ -2,8 +2,9 @@ import '../data/brain.dart';
 import 'youtube_api.dart';
 
 String fmt(num n) {
-  if (n >= 1e6) return '${(n / 1e6).toStringAsFixed(1)} مليون';
-  if (n >= 1e3) return '${(n / 1e3).toStringAsFixed(1)} ألف';
+  String d(double x) => x.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+  if (n >= 1e6) return '${d(n / 1e6)} مليون';
+  if (n >= 1e3) return '${d(n / 1e3)} ألف';
   return n.round().toString();
 }
 
