@@ -154,6 +154,16 @@ class _MoneyViewState extends State<MoneyView> {
           title: channelName ?? 'شكد باقي على الشروط؟',
           trailing: const Icon(CupertinoIcons.money_dollar_circle_fill, color: Brand.gold, size: 44),
           children: [
+            if (DateTime.now().isBefore(newRulesStart))
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Brand.gold.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+                child: Text(
+                  'باقي ${newRulesStart.difference(DateTime.now()).inDays} يوم على مضاعفة الشروط (8000 ساعة). إذا توصل 1000 مشترك و4000 ساعة وتقدّم قبلها، تدخل بالشروط القديمة.',
+                  style: font(13.5, weight: FontWeight.w600, color: Brand.gold),
+                ),
+              ),
             Text(
               subs == null
                   ? 'نسحب أرقام قناتك ونقارنها بشروط برنامج شركاء يوتيوب، ونحسب شكد لازم تجيب يومياً حتى توصل خلال 30 يوم.'

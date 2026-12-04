@@ -6,10 +6,11 @@ import 'package:flutter/cupertino.dart';
 
 import '../theme.dart';
 
-enum Source { liveInspection, paper, youniverse, puppets }
+enum Source { official, liveInspection, paper, youniverse, puppets }
 
 extension SourceLabel on Source {
   String get label => switch (this) {
+        Source.official => 'يوتيوب رسمياً',
         Source.liveInspection => 'فحص مباشر ليوتيوب',
         Source.paper => 'أبحاث مهندسي يوتيوب',
         Source.youniverse => 'تحليل 12 ألف قناة',
@@ -17,6 +18,7 @@ extension SourceLabel on Source {
       };
 
   Color get color => switch (this) {
+        Source.official => Brand.gold,
         Source.liveInspection => Brand.red,
         Source.paper => Brand.blue,
         Source.youniverse => Brand.purple,
@@ -24,6 +26,7 @@ extension SourceLabel on Source {
       };
 
   IconData get icon => switch (this) {
+        Source.official => CupertinoIcons.checkmark_seal_fill,
         Source.liveInspection => CupertinoIcons.waveform_path_ecg,
         Source.paper => CupertinoIcons.doc_text,
         Source.youniverse => CupertinoIcons.chart_bar_alt_fill,
@@ -41,6 +44,42 @@ class Rule {
 }
 
 const rules = <Rule>[
+  Rule(CupertinoIcons.star_fill, 'بس تقييم 4 و5 نجوم ينحسب "وقت مفيد"',
+      'يوتيوب يسأل المشاهدين يقيّمون الفيديو من 1 لـ 5. بس 4 و5 نجوم تنحسب "وقت مشاهدة مفيد"، ونموذج يتنبأ بهالتقييم لكل الناس حتى اللي ما جاوبوا.',
+      Source.official, "blog.youtube: On YouTube's recommendation system"),
+  Rule(CupertinoIcons.list_bullet, 'الإشارات الرسمية',
+      'يوتيوب يذكر: النقر، ووقت المشاهدة، وإجابات الاستبيان، والمشاركة، واللايك والديسلايك، وزر "غير مهتم". مو المشاهدات وحدها.',
+      Source.official, 'support.google.com/youtube/answer/16089387'),
+  Rule(CupertinoIcons.person, 'الاقتراح لكل مشاهد بروحه',
+      'يوتيوب ما يدز الفيديو لمجموعة. يختار لكل شخص حسب تاريخه. فالسؤال الصح: هل فيديوي يناسب شخص يتفرج على هالنوع؟',
+      Source.official, 'Todd Beaupré (YouTube), via PPC Land 2026'),
+  Rule(CupertinoIcons.arrow_2_squarepath, 'اختبار الصورة يفوز بوقت المشاهدة، مو بالنقر',
+      'بأداة Test & Compare، الفائز هو اللي جاب أكثر حصة من وقت المشاهدة، مو أكثر نقرات. صورة تجيب نقر وبعدها خروج تخسر.',
+      Source.official, 'support.google.com/youtube/answer/13861714'),
+  Rule(CupertinoIcons.arrow_counterclockwise, 'الخوارزمية ما تستسلم على فيديو',
+      'فيديوهات تنفجر بعد أسابيع. الفيديو القديم يرجع ينعرض إذا صار يناسب ناس. لا تحكم على فيديو من أول يومين.',
+      Source.official, 'Rene Ritchie (YouTube), June 2024'),
+  Rule(CupertinoIcons.trash_slash, 'لا تحذف الفيديوهات الضعيفة',
+      'الحذف يقطع رابط القناة بالناس اللي تفرجوا. خليه "غير مدرج" بدل الحذف. وفيديو ضعيف ما يجر الفيديو الجاي، لأن التقييم لكل فيديو.',
+      Source.official, 'Todd Beaupré (YouTube), 2024, via secondary reports'),
+  Rule(CupertinoIcons.clock, 'وقت النشر ما يغيّر الأداء البعيد',
+      'يوتيوب يكول وقت النشر مو معروف إنه يأثر على أداء الفيديو على المدى البعيد، والجودة الثابتة أهم من كثرة الرفع.',
+      Source.official, 'YouTube Help / Rachel Alves (2021)'),
+  Rule(CupertinoIcons.flame_fill, 'زر Hype يعطي القنوات الصغيرة 150 ضعف',
+      'للقنوات 500–500 ألف مشترك بالبرنامج: كل Hype لقناة 500 مشترك يعطي 7500 نقطة، ولقناة 500 ألف يعطي 50 بس. للفيديو الطويل بأول 7 أيام.',
+      Source.official, 'support.google.com/youtube/answer/15334500'),
+  Rule(CupertinoIcons.hand_draw, 'الشورتس: "شاف ولا سحب"',
+      'ستوديو يقيس شكد من الناس بقوا يتفرجون على الشورت بدل ما يسحبون. ومن 2025 المشاهدة تنحسب من أول تشغيل، بس الربح يعتمد على المشاهدات الفعلية.',
+      Source.official, 'Studio metric + TechCrunch, Mar 2025'),
+  Rule(CupertinoIcons.repeat, 'المشاهد المنتظم يجي من الثبات',
+      'يوتيوب ينصح: نفس المواضيع ونفس الشكل حتى يرجعون الناس. والمنتظمين عادةً أقل من 1% بالقنوات الجديدة، فلا تخاف من الرقم.',
+      Source.official, 'support.google.com/youtube/answer/13615784'),
+  Rule(CupertinoIcons.exclamationmark_shield_fill, 'قصص مكررة بالذكاء الاصطناعي = بدون ربح',
+      'يوتيوب ذكر بالاسم: قنوات قصص مسرودة الفرق بيناتها سطحي، وعروض صور بنفس السرد. الذكاء الاصطناعي مسموح، بس لازم كل فيديو يضيف شي حقيقي.',
+      Source.official, 'Inauthentic content policy, Jul 2025 / Jul 2026'),
+  Rule(CupertinoIcons.calendar_badge_plus, 'شروط الربح تتضاعف من 1 شباط 2027',
+      'المتقدمين الجدد بعدها يحتاجون 1000 مشترك و8000 ساعة، أو 20 مليون مشاهدة شورتس. اللي يدخل البرنامج قبلها ما يتأثر.',
+      Source.official, 'Reported Aug 2026 (TechTimes, others) — confirm in Studio'),
   Rule(CupertinoIcons.timer, 'أول 5 ثواني هي البوابة',
       'يوتيوب يرسل تبليغ خاص لمن المشاهد يوصل الثانية 5. اللي يطلع قبلها، نقرته تنحسب كأنها فاشلة.',
       Source.liveInspection, 'atrUrl elapsedMediaTimeSeconds=5'),
