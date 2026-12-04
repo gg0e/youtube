@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/scoring.dart';
+import '../services/watchlist.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
 
@@ -19,6 +20,30 @@ class _RadarScreenState extends State<RadarScreen> {
   bool loading = false;
   String? error;
   List<VideoInfo> results = [];
+  int mode = 0;
+  List<Watched> watched = [];
+  bool refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Watchlist.load().then((w) => setState(() => watched = w));
+  }
+
+  Future<void> refreshWatch() async {
+    setState(() {
+      refreshing = true;
+      error = null;
+    });
+    try {
+      final w = await Watchlist.refresh();
+      setState(() => watched = w);
+    } catch (e) {
+      setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => refreshing = false);
+    }
+  }
 
   Future<void> run() async {
     FocusScope.of(context).unfocus();
@@ -47,9 +72,24 @@ class _RadarScreenState extends State<RadarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final modeBar = SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+        child: Segmented(
+          options: {0: 'بحث', 1: 'متابَعة (${watched.length})'},
+          value: mode,
+          onChanged: (v) {
+            setState(() => mode = v);
+            if (v == 1) Watchlist.load().then((w) => setState(() => watched = w));
+          },
+        ),
+      ),
+    );
+    if (mode == 1) return LargeTitlePage(title: 'الرادار', slivers: [modeBar, ..._watchSlivers(context)]);
     return LargeTitlePage(
       title: 'الرادار',
       slivers: [
+        modeBar,
         SliverToBoxAdapter(
           child: Section(
             header: 'شنو تدوّر؟',
@@ -84,6 +124,51 @@ class _RadarScreenState extends State<RadarScreen> {
       ],
     );
   }
+
+  List<Widget> _watchSlivers(BuildContext context) {
+    final p = Palette.of(context);
+    final sorted = [...watched]..sort((a, b) => b.viewsPerDay.compareTo(a.viewsPerDay));
+    return [
+      SliverToBoxAdapter(child: PrimaryButton('حدّث الأرقام الآن', onPressed: watched.isEmpty ? null : refreshWatch, loading: refreshing)),
+      if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
+      if (watched.isEmpty)
+        const SliverToBoxAdapter(
+          child: EmptyNote('اضغط "تابع" على أي قناة بنتائج البحث. كل ما تحدّث، ننحفظ أرقامها ونشوف سرعة نموها يوم بيوم، فنلقط القنوات الصاعدة قبل ما تشتهر.'),
+        ),
+      if (watched.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Section(
+            header: 'مرتبة حسب سرعة النمو',
+            footer: 'الأرقام تتحسب من أول مرة تابعت بيها القناة. حدّث كل يوم حتى تصير أدق.',
+            children: [
+              for (final w in sorted)
+                Dismissible(
+                  key: ValueKey(w.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(color: Brand.red, alignment: AlignmentDirectional.centerEnd, padding: const EdgeInsets.symmetric(horizontal: 20), child: const Icon(CupertinoIcons.delete, color: Colors.white)),
+                  onDismissed: (_) async {
+                    await Watchlist.remove(w.id);
+                    setState(() => watched.removeWhere((x) => x.id == w.id));
+                  },
+                  child: Tile(
+                    leading: CircleAvatar(
+                      radius: 19,
+                      backgroundColor: Brand.red.withValues(alpha: 0.12),
+                      child: Text(w.title.isEmpty ? '؟' : w.title.characters.first, style: font(15, weight: FontWeight.w700, color: Brand.red)),
+                    ),
+                    title: w.title,
+                    subtitle: w.snaps.length < 2
+                        ? '${fmt(w.last.subs)} مشترك • عمرها ${w.ageDays} يوم • حدّث باچر حتى نحسب السرعة'
+                        : '+${fmt(w.subsPerDay)} مشترك و+${fmt(w.viewsPerDay)} مشاهدة باليوم • ${w.newVideos} فيديو جديد • عمرها ${w.ageDays} يوم',
+                    subtitleLines: 3,
+                    trailing: w.snaps.length < 2 ? null : Icon(w.viewsPerDay > 0 ? CupertinoIcons.arrow_up_right : CupertinoIcons.minus, color: w.viewsPerDay > 0 ? Brand.green : p.secondary),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
 }
 
 class _VideoCard extends StatefulWidget {
@@ -95,7 +180,15 @@ class _VideoCard extends StatefulWidget {
 }
 
 class _VideoCardState extends State<_VideoCard> {
-  bool open = false;
+  bool open = false, following = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Watchlist.contains(widget.v.channelId).then((f) {
+      if (mounted) setState(() => following = f);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +244,27 @@ class _VideoCardState extends State<_VideoCard> {
                 if (c != null) Tag('${c.videoCount} فيديو', color: Brand.blue),
               ]),
             ),
+            if (c != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    onPressed: following
+                        ? null
+                        : () async {
+                            await Watchlist.add(c);
+                            setState(() => following = true);
+                          },
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(following ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.plus_circle, size: 18, color: following ? Brand.green : Brand.blue),
+                      const SizedBox(width: 6),
+                      Text(following ? 'متابَعة' : 'تابع القناة', style: font(14, weight: FontWeight.w600, color: following ? Brand.green : Brand.blue)),
+                    ]),
+                  ),
+                ),
+              ),
             InkWell(
               onTap: () => setState(() => open = !open),
               child: Padding(

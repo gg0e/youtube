@@ -150,6 +150,27 @@ class YouTubeApi {
     return list.first;
   }
 
+  /// Current stats for several channels at once (1 quota unit per 50 channels).
+  Future<Map<String, ChannelInfo>> channelsByIds(List<String> ids) async {
+    final out = <String, ChannelInfo>{};
+    for (var i = 0; i < ids.length; i += 50) {
+      final chunk = ids.sublist(i, i + 50 > ids.length ? ids.length : i + 50);
+      final r = await _get('channels', {'part': 'snippet,statistics', 'id': chunk.join(',')});
+      for (final it in r['items'] as List) {
+        final st = it['statistics'] ?? {};
+        out[it['id']] = ChannelInfo(
+          it['id'],
+          it['snippet']['title'] ?? '',
+          DateTime.parse(it['snippet']['publishedAt']),
+          int.tryParse('${st['subscriberCount'] ?? 0}') ?? 0,
+          int.tryParse('${st['videoCount'] ?? 0}') ?? 0,
+          int.tryParse('${st['viewCount'] ?? 0}') ?? 0,
+        );
+      }
+    }
+    return out;
+  }
+
   /// A whole channel: its stats plus up to [max] latest uploads with full stats.
   Future<ChannelReport> channelReport(String input, {int max = 100}) async {
     final q = parseChannelInput(input);
