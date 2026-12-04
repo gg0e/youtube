@@ -3,59 +3,81 @@ import 'package:flutter/material.dart';
 import '../data/brain.dart';
 import '../theme.dart';
 
-class BrainScreen extends StatefulWidget {
+class BrainScreen extends StatelessWidget {
   const BrainScreen({super.key});
-  @override
-  State<BrainScreen> createState() => _BrainScreenState();
-}
-
-class _BrainScreenState extends State<BrainScreen> {
-  Source? filter;
 
   @override
   Widget build(BuildContext context) {
-    final list = filter == null ? rules : rules.where((r) => r.source == filter).toList();
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      ScreenTitle('🧠 العقل', '${rules.length} سر عن خوارزمية يوتيوب، وكل سر وياه مصدره'),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          _chip('الكل', null),
-          for (final s in Source.values) _chip(s.label, s),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      for (final r in list)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Glass(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(r.icon, style: const TextStyle(fontSize: 30)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(r.title, style: Lab.title(20)),
-                  const SizedBox(height: 4),
-                  Text(r.detail, style: Lab.body(15)),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    Pill(r.source.label),
-                    Pill(r.ref, color: Lab.muted),
-                  ]),
-                ]),
-              ),
+    final p = Palette.of(context);
+    return LargeTitlePage(
+      title: 'الأسرار',
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Row(children: [
+              for (final s in Source.values)
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsetsDirectional.only(end: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+                    child: Column(children: [
+                      Text('${rules.where((r) => r.source == s).length}', style: font(22, weight: FontWeight.w700, color: s.color)),
+                      Text(s.label, textAlign: TextAlign.center, maxLines: 2, style: font(11, color: p.secondary, height: 1.2)),
+                    ]),
+                  ),
+                ),
             ]),
           ),
         ),
-    ]);
+        for (final s in Source.values)
+          SliverToBoxAdapter(
+            child: Section(
+              header: s.label,
+              children: [
+                for (final r in rules.where((r) => r.source == s))
+                  Tile(
+                    leading: IconBadge(r.icon, s.color),
+                    title: r.title,
+                    subtitle: r.detail,
+                    onTap: () => _open(context, r),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
-  Widget _chip(String label, Source? s) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: ChoiceChip(
-          label: Text(label, style: Lab.body(13)),
-          selected: filter == s,
-          onSelected: (_) => setState(() => filter = s),
+  void _open(BuildContext context, Rule r) {
+    final p = Palette.of(context);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: p.surface,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconBadge(r.icon, r.source.color, size: 52),
+            const SizedBox(height: 14),
+            Text(r.title, style: font(22, weight: FontWeight.w700, color: p.text)),
+            const SizedBox(height: 8),
+            Text(r.detail, style: font(16, color: p.text, height: 1.6)),
+            const SizedBox(height: 18),
+            Row(children: [
+              Icon(r.source.icon, size: 16, color: r.source.color),
+              const SizedBox(width: 6),
+              Text(r.source.label, style: font(13.5, weight: FontWeight.w600, color: r.source.color)),
+            ]),
+            const SizedBox(height: 4),
+            Text(r.ref, textDirection: TextDirection.ltr, style: font(12.5, color: p.secondary)),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }

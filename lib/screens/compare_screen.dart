@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
 import '../services/scoring.dart';
 import '../services/youtube_api.dart';
@@ -17,6 +17,7 @@ class _CompareScreenState extends State<CompareScreen> {
   String? error;
 
   Future<void> run() async {
+    FocusScope.of(context).unfocus();
     setState(() {
       loading = true;
       error = null;
@@ -37,66 +38,79 @@ class _CompareScreenState extends State<CompareScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const ScreenTitle('⚔️ المقارنة', 'فيديو ضرب ضد فيديو فشل: شنو الفرق؟'),
-      Glass(
-        child: Column(children: [
-          TextField(controller: a, decoration: const InputDecoration(labelText: 'رابط الفيديو الأول (اللي ضرب)')),
-          const SizedBox(height: 10),
-          TextField(controller: b, decoration: const InputDecoration(labelText: 'رابط الفيديو الثاني (اللي فشل)')),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: loading ? null : run,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.all(14), backgroundColor: Lab.accent),
-              child: Text(loading ? 'كاعد أقارن...' : 'قارن ⚔️', style: Lab.title(18)),
+    final p = Palette.of(context);
+    return LargeTitlePage(
+      title: 'المقارنة',
+      slivers: [
+        SliverToBoxAdapter(
+          child: Section(
+            header: 'الصق رابطين بنفس الموضوع',
+            children: [
+              InputRow(controller: a, placeholder: 'الفيديو اللي ضرب', icon: CupertinoIcons.arrow_up_right_circle_fill),
+              InputRow(controller: b, placeholder: 'الفيديو اللي فشل', icon: CupertinoIcons.arrow_down_right_circle_fill),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(child: PrimaryButton('قارن', onPressed: run, loading: loading)),
+        if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
+        if (va == null && error == null)
+          const SliverToBoxAdapter(child: EmptyNote('حط فيديو انتشر وفيديو ما انتشر، ويطلع لك الفرق بيناتهم نقطة نقطة.')),
+        if (va != null && vb != null) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              child: Row(children: [
+                Expanded(child: _head(context, va!, 'الأول', Brand.green)),
+                const SizedBox(width: 10),
+                Expanded(child: _head(context, vb!, 'الثاني', Brand.gray)),
+              ]),
             ),
           ),
-        ]),
-      ),
-      if (error != null) Padding(padding: const EdgeInsets.all(12), child: Text(error!, style: Lab.body(15, Lab.warn))),
-      if (va != null && vb != null) ...[
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: _head(va!, 'الأول')),
-          const SizedBox(width: 10),
-          Expanded(child: _head(vb!, 'الثاني')),
-        ]),
-        const SizedBox(height: 10),
-        for (final d in compareVideos(va!, vb!)) _diff(d),
+          SliverToBoxAdapter(
+            child: Section(
+              header: 'الفرق',
+              children: [for (final d in compareVideos(va!, vb!)) _row(p, d)],
+            ),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 
-  Widget _head(VideoInfo v, String tag) => Glass(
-        padding: const EdgeInsets.all(10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: AspectRatio(aspectRatio: 16 / 9, child: Image.network(v.thumb, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())),
-          ),
-          const SizedBox(height: 6),
-          Pill(tag),
-          Text(v.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Lab.body(13, Lab.text, FontWeight.w700)),
-          Text('${fmt(v.views)} مشاهدة', style: Lab.body(12, Lab.good)),
-        ]),
-      );
-
-  Widget _diff(Diff d) {
-    Color c(bool isA) => d.winnerA == null ? Lab.text : (d.winnerA == isA ? Lab.good : Lab.muted);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Glass(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(d.label, style: Lab.title(17, Lab.accent2)),
-          Row(children: [
-            Expanded(child: Text(d.a, style: Lab.body(18, c(true), FontWeight.w800))),
-            Expanded(child: Text(d.b, style: Lab.body(18, c(false), FontWeight.w800))),
+  Widget _head(BuildContext context, VideoInfo v, String tag, Color c) {
+    final p = Palette.of(context);
+    return Container(
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        AspectRatio(aspectRatio: 16 / 9, child: Image.network(v.thumb, fit: BoxFit.cover, errorBuilder: (_, _, _) => ColoredBox(color: p.fill))),
+        Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Tag(tag, color: c),
+            const SizedBox(height: 4),
+            Text(v.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: font(13, weight: FontWeight.w600, color: p.text)),
+            Text('${fmt(v.views)} مشاهدة', style: font(12, color: p.secondary)),
           ]),
-          Text(d.note, style: Lab.body(13, Lab.muted)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _row(Palette p, Diff d) {
+    Color c(bool isA) => d.winnerA == null ? p.text : (d.winnerA == isA ? Brand.green : p.secondary);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(d.label, style: font(13, weight: FontWeight.w500, color: p.secondary)),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(child: Text(d.a, style: font(17, weight: FontWeight.w700, color: c(true)))),
+          Expanded(child: Text(d.b, style: font(17, weight: FontWeight.w700, color: c(false)))),
         ]),
-      ),
+        const SizedBox(height: 2),
+        Text(d.note, style: font(12.5, color: p.secondary)),
+      ]),
     );
   }
 }

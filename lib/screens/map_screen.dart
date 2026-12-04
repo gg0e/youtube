@@ -9,45 +9,70 @@ class MapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sorted = [...niches]..sort((a, b) => b.openness.compareTo(a.openness));
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const ScreenTitle('🗺️ خريطة المجالات', 'وين يوتيوب يفتح الباب للقنوات الجديدة'),
-      for (final n in sorted) _niche(n),
-      const SizedBox(height: 8),
-      Glass(
-        child: Text(
-          'الأرقام من المشاهدين الوهميين (ديسمبر 2026). كل ما يشتغلون أكثر، تنضاف مجالات جديدة وتصير الأرقام أدق.',
-          style: Lab.body(13, Lab.muted),
+    return LargeTitlePage(
+      title: 'المجالات',
+      slivers: [
+        const SliverToBoxAdapter(child: EmptyNote('وين يوتيوب يفتح الباب للقنوات الجديدة، حسب اللي شافوه المشاهدين الوهميين.')),
+        for (final (i, n) in sorted.indexed) SliverToBoxAdapter(child: _NicheCard(rank: i + 1, n: n)),
+        const SliverToBoxAdapter(
+          child: EmptyNote('الأرقام من ديسمبر 2026. كل ما يشتغلون المشاهدين الوهميين أكثر، تنضاف مجالات وتصير الأرقام أدق.'),
         ),
-      ),
-    ]);
+      ],
+    );
   }
+}
 
-  Widget _niche(Niche n) {
+class _NicheCard extends StatelessWidget {
+  const _NicheCard({required this.rank, required this.n});
+  final int rank;
+  final Niche n;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
     final open = n.openness;
-    final color = open >= 60 ? Lab.good : open >= 40 ? Lab.warn : Lab.accent;
-    final label = open >= 60 ? 'مفتوح' : open >= 40 ? 'متوسط' : 'مسكّر';
+    final color = open >= 70 ? Brand.green : open >= 50 ? Brand.orange : Brand.red;
+    final label = open >= 70 ? 'مفتوح' : open >= 50 ? 'متوسط' : 'مسكّر';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Glass(
-        borderColor: color.withValues(alpha: 0.5),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(n.name, style: Lab.title(22))),
-            Pill(label, color: color),
-          ]),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(value: open / 100, minHeight: 12, color: color, backgroundColor: Colors.white12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(value: open / 100, strokeWidth: 6, color: color, backgroundColor: p.fill, strokeCap: StrokeCap.round),
+              ),
+              Text('$open', style: font(18, weight: FontWeight.w700, color: p.text)),
+            ]),
           ),
-          const SizedBox(height: 6),
-          Text('درجة الانفتاح $open/100', style: Lab.body(14, color, FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text('• ${n.smallShare}% من الاقتراحات فيديوهات صغيرة (تحت 10 آلاف مشاهدة).', style: Lab.body(14)),
-          Text('• أكبر 5 قنوات ماخذة ${n.top5Share}% من الاقتراحات.', style: Lab.body(14)),
-          Text('• الطول المعتاد ${n.medianMinutes} دقيقة.', style: Lab.body(14)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text('$rank. ${n.name}', style: font(17, weight: FontWeight.w600, color: p.text)),
+                const Spacer(),
+                Tag(label, color: color),
+              ]),
+              const SizedBox(height: 6),
+              _line(p, 'فيديوهات صغيرة بالاقتراحات', '${n.smallShare}%'),
+              _line(p, 'حصة أكبر 5 قنوات', '${n.top5Share}%'),
+              _line(p, 'الطول المعتاد', '${n.medianMinutes} د'),
+            ]),
+          ),
         ]),
       ),
     );
   }
+
+  Widget _line(Palette p, String k, String v) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(children: [
+          Expanded(child: Text(k, style: font(13, color: p.secondary))),
+          Text(v, style: font(13, weight: FontWeight.w600, color: p.text)),
+        ]),
+      );
 }

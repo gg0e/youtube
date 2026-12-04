@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,12 +15,13 @@ class RadarScreen extends StatefulWidget {
 class _RadarScreenState extends State<RadarScreen> {
   final query = TextEditingController(text: 'قصة');
   int count = 10, days = 7, channelAge = 90;
-  String region = '';
+  String region = 'ALL';
   bool loading = false;
   String? error;
   List<VideoInfo> results = [];
 
   Future<void> run() async {
+    FocusScope.of(context).unfocus();
     setState(() {
       loading = true;
       error = null;
@@ -30,10 +32,12 @@ class _RadarScreenState extends State<RadarScreen> {
         days: days,
         channelMaxAgeDays: channelAge,
         limit: count,
-        region: region,
+        region: region == 'ALL' ? '' : region,
       );
-      setState(() => results = r);
-      if (r.isEmpty) setState(() => error = 'ما لكيت قنوات جديدة بهذا البحث. جرّب كلمة ثانية لو مدة أطول.');
+      setState(() {
+        results = r;
+        if (r.isEmpty) error = 'ما لكيت قنوات جديدة بهذا البحث. جرّب كلمة ثانية لو مدة أطول.';
+      });
     } catch (e) {
       setState(() => error = e.toString());
     } finally {
@@ -43,86 +47,145 @@ class _RadarScreenState extends State<RadarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const ScreenTitle('🚀 رادار القنوات', 'آخر القنوات الجديدة اللي انفجرت، وليش'),
-      Glass(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          TextField(controller: query, decoration: const InputDecoration(labelText: 'الموضوع (مثلاً: قصة، جسم الانسان، الحرب)')),
-          const SizedBox(height: 12),
-          _row('العدد', [10, 25, 50], count, (v) => count = v, (v) => '$v'),
-          _row('الفيديو نزل خلال', [1, 7, 30], days, (v) => days = v, (v) => v == 1 ? 'يوم' : v == 7 ? 'أسبوع' : 'شهر'),
-          _row('عمر القناة أقل من', [30, 90, 365], channelAge, (v) => channelAge = v,
-              (v) => v == 30 ? 'شهر' : v == 90 ? '3 أشهر' : 'سنة'),
-          _row('الدولة', ['', 'IQ', 'SA', 'EG'], region, (v) => region = v,
-              (v) => {'': 'الكل', 'IQ': 'العراق', 'SA': 'السعودية', 'EG': 'مصر'}[v]!),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: loading ? null : run,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.all(14), backgroundColor: Lab.accent),
-              child: Text(loading ? 'كاعد أدوّر...' : 'دوّر 🔍', style: Lab.title(18)),
+    return LargeTitlePage(
+      title: 'الرادار',
+      slivers: [
+        SliverToBoxAdapter(
+          child: Section(
+            header: 'شنو تدوّر؟',
+            children: [InputRow(controller: query, placeholder: 'الموضوع: قصة، جسم الانسان، الحرب…', icon: CupertinoIcons.search)],
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Section(
+            header: 'الفلاتر',
+            footer: 'كل بحث ياخذ تقريباً 2% من حصة يوتيوب المجانية لليوم.',
+            children: [
+              FieldRow(label: 'عدد القنوات', child: Segmented(options: const {10: '10', 25: '25', 50: '50'}, value: count, onChanged: (v) => setState(() => count = v))),
+              FieldRow(label: 'الفيديو نزل خلال', child: Segmented(options: const {1: 'يوم', 7: 'أسبوع', 30: 'شهر'}, value: days, onChanged: (v) => setState(() => days = v))),
+              FieldRow(label: 'عمر القناة أقل من', child: Segmented(options: const {30: 'شهر', 90: '3 أشهر', 365: 'سنة'}, value: channelAge, onChanged: (v) => setState(() => channelAge = v))),
+              FieldRow(
+                label: 'الدولة',
+                child: Segmented(options: const {'ALL': 'الكل', 'IQ': 'العراق', 'SA': 'السعودية', 'EG': 'مصر'}, value: region, onChanged: (v) => setState(() => region = v)),
+              ),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(child: PrimaryButton('ابحث عن القنوات', onPressed: run, loading: loading)),
+        if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
+        if (results.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(32, 0, 16, 8),
+              child: Text('النتائج (${results.length})', style: font(13, weight: FontWeight.w500, color: Palette.of(context).secondary)),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('كل بحث ياخذ تقريباً 2% من حصة اليوم المجانية.', style: Lab.body(12, Lab.muted)),
-          ),
-        ]),
-      ),
-      if (loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-      if (error != null) Padding(padding: const EdgeInsets.all(12), child: Text(error!, style: Lab.body(15, Lab.warn))),
-      for (final (i, v) in results.indexed) _card(i + 1, v),
-    ]);
+        SliverList.builder(itemCount: results.length, itemBuilder: (c, i) => _VideoCard(rank: i + 1, v: results[i])),
+      ],
+    );
   }
+}
 
-  Widget _row<T>(String label, List<T> opts, T value, void Function(T) set, String Function(T) name) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(children: [
-          SizedBox(width: 110, child: Text(label, style: Lab.body(13, Lab.muted))),
-          Expanded(
-            child: Wrap(spacing: 6, children: [
-              for (final o in opts)
-                ChoiceChip(
-                  label: Text(name(o), style: Lab.body(13)),
-                  selected: value == o,
-                  onSelected: (_) => setState(() => set(o)),
-                ),
-            ]),
-          ),
-        ]),
-      );
+class _VideoCard extends StatefulWidget {
+  const _VideoCard({required this.rank, required this.v});
+  final int rank;
+  final VideoInfo v;
+  @override
+  State<_VideoCard> createState() => _VideoCardState();
+}
 
-  Widget _card(int rank, VideoInfo v) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Glass(
-          padding: EdgeInsets.zero,
+class _VideoCardState extends State<_VideoCard> {
+  bool open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final v = widget.v;
+    final c = v.channel;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: ColoredBox(
+          color: p.surface,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             GestureDetector(
               onTap: () => launchUrl(Uri.parse(v.url), mode: LaunchMode.externalApplication),
               child: Stack(children: [
-                AspectRatio(aspectRatio: 16 / 9, child: Image.network(v.thumb, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())),
-                Positioned(top: 10, right: 10, child: Pill('#$rank', color: Lab.accent)),
-                Positioned(bottom: 10, left: 10, child: Pill(fmtDuration(v.durationSec), color: Colors.white)),
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(v.thumb, fit: BoxFit.cover, errorBuilder: (_, _, _) => ColoredBox(color: p.fill)),
+                ),
+                Positioned(top: 10, right: 10, child: _badge('${widget.rank}', Brand.red)),
+                Positioned(bottom: 8, left: 8, child: _badge(fmtDuration(v.durationSec), Colors.black.withValues(alpha: 0.8))),
               ]),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(v.title, style: Lab.body(16, Lab.text, FontWeight.w800)),
-                Text(v.channelTitle, style: Lab.body(13, Lab.muted)),
-                const SizedBox(height: 8),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  Pill('${fmt(v.views)} مشاهدة', color: Lab.good),
-                  if (v.channel != null) Pill('${fmt(v.channel!.subs)} مشترك'),
-                  if (v.channel != null) Pill('القناة عمرها ${v.channel!.ageDays} يوم', color: Lab.warn),
-                ]),
-                const SizedBox(height: 10),
-                Text('ليش انفجر؟', style: Lab.title(17, Lab.accent2)),
-                for (final w in whyItBlewUp(v)) Text('• $w', style: Lab.body(14)),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: Brand.red.withValues(alpha: 0.12),
+                  child: Text(v.channelTitle.isEmpty ? '؟' : v.channelTitle.characters.first, style: font(15, weight: FontWeight.w700, color: Brand.red)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(v.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: font(15.5, weight: FontWeight.w600, color: p.text)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${v.channelTitle} • ${fmt(v.views)} مشاهدة${c == null ? '' : ' • ${fmt(c.subs)} مشترك'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: font(12.5, color: p.secondary),
+                    ),
+                  ]),
+                ),
               ]),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                Tag('${fmt(v.viewsPerHour)} بالساعة', color: Brand.green),
+                if (c != null) Tag('عمر القناة ${c.ageDays} يوم', color: Brand.orange),
+                if (c != null) Tag('${c.videoCount} فيديو', color: Brand.blue),
+              ]),
+            ),
+            InkWell(
+              onTap: () => setState(() => open = !open),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  Text('ليش انفجر؟', style: font(14.5, weight: FontWeight.w600, color: Brand.red)),
+                  const Spacer(),
+                  Icon(open ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down, size: 16, color: Brand.red),
+                ]),
+              ),
+            ),
+            if (open)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final w in whyItBlewUp(v))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Padding(padding: const EdgeInsets.only(top: 7), child: Container(width: 5, height: 5, decoration: const BoxDecoration(color: Brand.red, shape: BoxShape.circle))),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(w, style: font(14, color: p.text))),
+                      ]),
+                    ),
+                ]),
+              ),
           ]),
         ),
+      ),
+    );
+  }
+
+  Widget _badge(String t, Color c) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
+        child: Text(t, style: font(12, weight: FontWeight.w600, color: Colors.white)),
       );
 }

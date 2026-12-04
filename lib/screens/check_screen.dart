@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../data/brain.dart';
@@ -13,85 +14,116 @@ class CheckScreen extends StatefulWidget {
 class _CheckScreenState extends State<CheckScreen> {
   final title = TextEditingController();
   double minutes = 10, perWeek = 1.5;
-  Niche niche = niches.first;
+  int nicheIndex = 0;
   bool hook5s = false, payoff30 = false, thumbOne = false, match = false;
   CheckResult? result;
 
-  void run() => setState(() => result = checkVideo(CheckInput(
-        title: title.text,
-        minutes: minutes,
-        niche: niche,
-        hook5s: hook5s,
-        payoffIn30s: payoff30,
-        thumbOneIdea: thumbOne,
-        titleMatchesThumb: match,
-        perWeek: perWeek,
-      )));
+  void run() {
+    FocusScope.of(context).unfocus();
+    setState(() => result = checkVideo(CheckInput(
+          title: title.text,
+          minutes: minutes,
+          niche: niches[nicheIndex],
+          hook5s: hook5s,
+          payoffIn30s: payoff30,
+          thumbOneIdea: thumbOne,
+          titleMatchesThumb: match,
+          perWeek: perWeek,
+        )));
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const ScreenTitle('🎬 الفحص قبل النشر', 'علامة من 100 حسب قواعد العقل'),
-      Glass(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان الفيديو')),
-          const SizedBox(height: 12),
-          Text('المجال', style: Lab.body(13, Lab.muted)),
-          Wrap(spacing: 6, children: [
-            for (final n in niches)
-              ChoiceChip(label: Text(n.name, style: Lab.body(13)), selected: niche == n, onSelected: (_) => setState(() => niche = n)),
-          ]),
-          const SizedBox(height: 8),
-          Text('الطول: ${minutes.round()} دقيقة', style: Lab.body(13, Lab.muted)),
-          Slider(value: minutes, min: 1, max: 60, divisions: 59, onChanged: (v) => setState(() => minutes = v)),
-          Text('كم فيديو بالأسبوع: ${perWeek.toStringAsFixed(1)}', style: Lab.body(13, Lab.muted)),
-          Slider(value: perWeek, min: 0.5, max: 7, divisions: 13, onChanged: (v) => setState(() => perWeek = v)),
-          _sw('أول 5 ثواني بيها خطاف يمسك المشاهد؟', hook5s, (v) => hook5s = v),
-          _sw('قبل الثانية 30 أكو وعد واضح يخليه يكمل؟', payoff30, (v) => payoff30 = v),
-          _sw('الصورة المصغرة فكرة وحدة تنفهم بثانية؟', thumbOne, (v) => thumbOne = v),
-          _sw('العنوان والصورة يكمّلون بعض بدون خداع؟', match, (v) => match = v),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: run,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.all(14), backgroundColor: Lab.accent),
-              child: Text('افحص 🎬', style: Lab.title(18)),
-            ),
-          ),
-        ]),
-      ),
-      if (result != null) ...[
-        const SizedBox(height: 14),
-        Glass(
-          child: Column(children: [
-            Text('${result!.score}', style: Lab.title(64, _color(result!.score))),
-            Text('من 100', style: Lab.body(14, Lab.muted)),
-            const SizedBox(height: 10),
-            for (final (ok, t) in result!.notes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(ok ? '✅' : '⚠️'),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(t, style: Lab.body(14))),
-                ]),
+    final p = Palette.of(context);
+    return LargeTitlePage(
+      title: 'فحص قبل النشر',
+      slivers: [
+        SliverToBoxAdapter(
+          child: Section(header: 'الفيديو', children: [
+            InputRow(controller: title, placeholder: 'عنوان الفيديو', icon: CupertinoIcons.textformat),
+            FieldRow(
+              label: 'المجال',
+              child: Segmented(
+                options: {for (final (i, n) in niches.indexed) i: n.name},
+                value: nicheIndex,
+                onChanged: (v) => setState(() => nicheIndex = v),
               ),
-            const SizedBox(height: 6),
-            Text('هذا تقدير مبني على القواعد، مو نموذج مدرّب بعد. يصير أدق كل ما نجمع بيانات أكثر.',
-                style: Lab.body(12, Lab.muted)),
+            ),
+            _slider(p, 'الطول', '${minutes.round()} دقيقة', minutes, 1, 60, (v) => minutes = v),
+            _slider(p, 'كم فيديو بالأسبوع', perWeek.toStringAsFixed(1), perWeek, 0.5, 7, (v) => perWeek = v),
           ]),
         ),
+        SliverToBoxAdapter(
+          child: Section(header: 'البداية والتغليف', children: [
+            _switch(CupertinoIcons.timer, Brand.red, 'أول 5 ثواني بيها خطاف؟', hook5s, (v) => hook5s = v),
+            _switch(CupertinoIcons.scope, Brand.orange, 'وعد واضح قبل الثانية 30؟', payoff30, (v) => payoff30 = v),
+            _switch(CupertinoIcons.photo, Brand.blue, 'الصورة فكرة وحدة واضحة؟', thumbOne, (v) => thumbOne = v),
+            _switch(CupertinoIcons.link, Brand.purple, 'العنوان والصورة متفقين بدون خداع؟', match, (v) => match = v),
+          ]),
+        ),
+        SliverToBoxAdapter(child: PrimaryButton('افحص الفيديو', onPressed: run)),
+        if (result != null) ...[
+          SliverToBoxAdapter(child: _score(p, result!.score)),
+          SliverToBoxAdapter(
+            child: Section(
+              header: 'التفاصيل',
+              footer: 'تقدير مبني على قواعد الأسرار، مو نموذج مدرّب بعد. يصير أدق كل ما نجمع بيانات أكثر.',
+              children: [
+                for (final (ok, t) in result!.notes)
+                  Tile(
+                    leading: IconBadge(ok ? CupertinoIcons.checkmark : CupertinoIcons.exclamationmark, ok ? Brand.green : Brand.orange, size: 26),
+                    title: t,
+                  ),
+              ],
+            ),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 
-  Color _color(int s) => s >= 70 ? Lab.good : s >= 45 ? Lab.warn : Lab.accent;
+  Widget _score(Palette p, int s) {
+    final c = s >= 70 ? Brand.green : s >= 45 ? Brand.orange : Brand.red;
+    final label = s >= 70 ? 'جاهز للنشر' : s >= 45 ? 'يحتاج تحسين' : 'ضعيف';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+        child: Column(children: [
+          SizedBox(
+            width: 120,
+            height: 120,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox.expand(child: CircularProgressIndicator(value: s / 100, strokeWidth: 10, color: c, backgroundColor: p.fill, strokeCap: StrokeCap.round)),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('$s', style: font(38, weight: FontWeight.w700, color: p.text, height: 1)),
+                Text('من 100', style: font(12, color: p.secondary)),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Tag(label, color: c),
+        ]),
+      ),
+    );
+  }
 
-  Widget _sw(String label, bool v, void Function(bool) set) => SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(label, style: Lab.body(14)),
-        value: v,
-        onChanged: (x) => setState(() => set(x)),
+  Widget _slider(Palette p, String label, String value, double v, double min, double max, void Function(double) set) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+        child: Column(children: [
+          Row(children: [
+            Text(label, style: font(15, color: p.text)),
+            const Spacer(),
+            Text(value, style: font(15, weight: FontWeight.w600, color: Brand.red)),
+          ]),
+          CupertinoSlider(value: v, min: min, max: max, activeColor: Brand.red, onChanged: (x) => setState(() => set(x))),
+        ]),
+      );
+
+  Widget _switch(IconData icon, Color color, String label, bool v, void Function(bool) set) => Tile(
+        leading: IconBadge(icon, color),
+        title: label,
+        trailing: CupertinoSwitch(value: v, activeTrackColor: Brand.green, onChanged: (x) => setState(() => set(x))),
       );
 }

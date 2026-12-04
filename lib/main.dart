@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/brain_screen.dart';
@@ -8,17 +9,19 @@ import 'screens/radar_screen.dart';
 import 'screens/settings_screen.dart';
 import 'theme.dart';
 
-void main() => runApp(const YouTubeLabApp());
+void main() => runApp(const LabApp());
 
-class YouTubeLabApp extends StatelessWidget {
-  const YouTubeLabApp({super.key});
+class LabApp extends StatelessWidget {
+  const LabApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'مختبر يوتيوب',
+      title: 'مختبر',
       debugShowCheckedModeBanner: false,
-      theme: Lab.theme(),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
       builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const Shell(),
     );
@@ -33,38 +36,36 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int tab = 0;
-  static const pages = [BrainScreen(), RadarScreen(), CompareScreen(), MapScreen(), CheckScreen()];
+  static const pages = [BrainScreen(), RadarScreen(), CompareScreen(), MapScreen(), CheckScreen(), SettingsScreen()];
 
   @override
   Widget build(BuildContext context) {
-    return LabBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          title: Text('مختبر يوتيوب', style: Lab.title(22, Lab.accent)),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.settings_rounded),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-            ),
-          ],
-        ),
-        body: SafeArea(child: IndexedStack(index: tab, children: pages)),
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: Lab.bg1.withValues(alpha: 0.85),
-          selectedIndex: tab,
-          onDestinationSelected: (i) => setState(() => tab = i),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
-            NavigationDestination(icon: Text('🧠', style: TextStyle(fontSize: 22)), label: 'العقل'),
-            NavigationDestination(icon: Text('🚀', style: TextStyle(fontSize: 22)), label: 'الرادار'),
-            NavigationDestination(icon: Text('⚔️', style: TextStyle(fontSize: 22)), label: 'المقارنة'),
-            NavigationDestination(icon: Text('🗺️', style: TextStyle(fontSize: 22)), label: 'المجالات'),
-            NavigationDestination(icon: Text('🎬', style: TextStyle(fontSize: 22)), label: 'الفحص'),
-          ],
-        ),
+    final p = Palette.of(context);
+    return Scaffold(
+      body: IndexedStack(index: tab, children: pages),
+      bottomNavigationBar: CupertinoTabBar(
+        currentIndex: tab,
+        onTap: (i) => setState(() => tab = i),
+        activeColor: Brand.red,
+        inactiveColor: p.secondary,
+        backgroundColor: p.surface.withValues(alpha: 0.94),
+        border: Border(top: BorderSide(color: p.separator, width: 0.5)),
+        iconSize: 25,
+        items: [
+          _item(CupertinoIcons.lightbulb, CupertinoIcons.lightbulb_fill, 'الأسرار'),
+          _item(CupertinoIcons.antenna_radiowaves_left_right, CupertinoIcons.antenna_radiowaves_left_right, 'الرادار'),
+          _item(CupertinoIcons.arrow_right_arrow_left_square, CupertinoIcons.arrow_right_arrow_left_square_fill, 'المقارنة'),
+          _item(CupertinoIcons.map, CupertinoIcons.map_fill, 'المجالات'),
+          _item(CupertinoIcons.checkmark_seal, CupertinoIcons.checkmark_seal_fill, 'الفحص'),
+          _item(CupertinoIcons.gear, CupertinoIcons.gear_solid, 'الإعدادات'),
+        ],
       ),
     );
   }
+
+  BottomNavigationBarItem _item(IconData icon, IconData active, String label) => BottomNavigationBarItem(
+        icon: Icon(icon),
+        activeIcon: Icon(active),
+        label: label,
+      );
 }
