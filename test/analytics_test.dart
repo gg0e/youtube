@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:youtube_lab/services/analytics.dart';
+import 'package:youtube_lab/services/studio.dart';
 import 'package:youtube_lab/services/youtube_api.dart';
 
 VideoInfo vid(String id, int views, int daysAgo, {int dur = 600, int likes = 0, String title = 'عنوان فيديو عادي للتجربة هنا'}) => VideoInfo(
@@ -40,5 +41,13 @@ void main() {
     expect(of('a'), Verdict.normal);
     expect(a.videos.firstWhere((x) => x.v.id == 'hit').reasons.any((r) => r.positive), isTrue);
     expect(a.insights, isNotEmpty);
+  });
+
+  test('reads a retention curve', () {
+    final curve = [for (var i = 0; i <= 100; i++) (i / 100, i < 3 ? 1.0 - i * 0.1 : (i == 50 ? 0.3 : 0.6 - i * 0.002), 0.5)];
+    final dx = diagnoseRetention(curve, 600);
+    expect(dx, isNotEmpty);
+    expect(dx.any((d) => d.$2.contains('الثانية 5')), isTrue);
+    expect(dx.any((d) => d.$2.contains('أكبر نزول')), isTrue);
   });
 }

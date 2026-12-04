@@ -8,6 +8,7 @@ import '../services/scoring.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
 import 'compare_screen.dart';
+import 'studio_section.dart';
 
 /// Channel statistics: every published video, judged against the channel itself, with reasons.
 class StatsScreen extends StatefulWidget {
@@ -81,6 +82,7 @@ class _StatsScreenState extends State<StatsScreen> {
         ),
         SliverToBoxAdapter(child: PrimaryButton(r == null ? 'حلل القناة' : 'حدّث التحليل', onPressed: load, loading: loading)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
+        SliverToBoxAdapter(child: StudioSection(publicVideos: r?.videos ?? const [])),
         if (r == null && error == null && !loading)
           const SliverToBoxAdapter(
             child: EmptyNote('حط رابط قناتك، ويطلع لك كل فيديو منشور: ضرب لو لا، وليش. كل فيديو ينقارن بمعدل قناتك نفسها.'),
@@ -103,7 +105,7 @@ class _StatsScreenState extends State<StatsScreen> {
             itemBuilder: (c, i) => _videoRow(p, _filtered(a)[i], a),
           ),
           const SliverToBoxAdapter(
-            child: EmptyNote('هاي أرقام علنية. الظهور ونسبة النقر ووين يطلع المشاهد تحتاج ربط حساب يوتيوب ستوديو، وهاي الخطوة الجاية.'),
+            child: EmptyNote('هاي القائمة من الأرقام العلنية. للأرقام الداخلية (وين يطلع المشاهد، ومن وين إجت المشاهدات) سجل دخول بقناتك فوك.'),
           ),
         ],
       ],
