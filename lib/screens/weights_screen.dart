@@ -16,7 +16,7 @@ class WeightsScreen extends StatelessWidget {
       showSettings: false,
       slivers: [
         const SliverToBoxAdapter(
-          child: EmptyNote('درّبنا نماذج ذكاء اصطناعي تقلّد تصرف يوتيوب من بياناتنا، وقرينا أوزانها: شكد كل عامل يأثر. هاي أوزان نموذجنا اللي يحاكي يوتيوب، مو أرقام يوتيوب الداخلية.'),
+          child: EmptyNote('درّبنا نماذج ذكاء اصطناعي تقلّد تصرف يوتيوب من بياناتنا، واختبرناها 20 مرة (تحقق متقاطع) حتى الأوزان تثبت. هاي أوزان نموذجنا اللي يحاكي يوتيوب، مو أرقام يوتيوب الداخلية. "الدقة" من 1: كل ما قربت لـ 1 النموذج أصدق.'),
         ),
         for (final m in imitationModels)
           SliverToBoxAdapter(
