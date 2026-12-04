@@ -181,22 +181,146 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        child: SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: FilledButton(
-            onPressed: loading ? null : onPressed,
-            style: FilledButton.styleFrom(
-              backgroundColor: Brand.red,
-              disabledBackgroundColor: Brand.red.withValues(alpha: 0.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: Opacity(
+          opacity: loading ? 0.6 : 1,
+          child: Container(
+            height: 54,
+            decoration: BoxDecoration(
+              gradient: brandGradient,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [BoxShadow(color: Brand.red.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 8))],
             ),
-            child: loading
-                ? const CupertinoActivityIndicator(color: Colors.white)
-                : Text(label, style: font(16.5, weight: FontWeight.w600, color: Colors.white)),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: loading ? null : onPressed,
+                child: Center(
+                  child: loading
+                      ? const CupertinoActivityIndicator(color: Colors.white)
+                      : Text(label, style: font(17, weight: FontWeight.w700, color: Colors.white)),
+                ),
+              ),
+            ),
           ),
         ),
       );
+}
+
+/// Orange → gold, taken from the icon.
+const brandGradient = LinearGradient(
+  begin: AlignmentDirectional.centerEnd,
+  end: AlignmentDirectional.centerStart,
+  colors: [Brand.red, Color(0xFFF07A22), Brand.gold],
+);
+
+/// Premium navy card with metallic glow, used for the most important content on a page.
+class HeroCard extends StatelessWidget {
+  const HeroCard({super.key, required this.eyebrow, required this.title, this.trailing, this.children = const []});
+  final String eyebrow, title;
+  final Widget? trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF1A1F3A), Brand.navy],
+        ),
+        border: Border.all(color: Brand.gold.withValues(alpha: 0.25)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 10))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        Positioned(
+          top: -60,
+          left: -40,
+          child: Container(
+            width: 200,
+            height: 200,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [Brand.red.withValues(alpha: 0.35), Brand.red.withValues(alpha: 0)]),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  ShaderMask(
+                    shaderCallback: (r) => brandGradient.createShader(r),
+                    child: Text(eyebrow, style: font(13, weight: FontWeight.w700, color: Colors.white)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(title, style: font(26, weight: FontWeight.w700, color: Colors.white, height: 1.25)),
+                ]),
+              ),
+              ?trailing,
+            ]),
+            if (children.isNotEmpty) const SizedBox(height: 12),
+            ...children,
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Circular score 0..100 with the brand gradient.
+class ScoreRing extends StatelessWidget {
+  const ScoreRing(this.score, {super.key, this.size = 64, this.onDark = false});
+  final int score;
+  final double size;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _RingPainter(score / 100, onDark ? Colors.white.withValues(alpha: 0.12) : p.fill, size * 0.1),
+        child: Center(
+          child: Text('$score', style: font(size * 0.32, weight: FontWeight.w700, color: onDark ? Colors.white : p.text, height: 1)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.track, this.stroke);
+  final double value, stroke;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, s.width - stroke, s.height - stroke);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, 6.2832, false, base..color = track);
+    canvas.drawArc(
+      rect,
+      -1.5708,
+      6.2832 * value,
+      false,
+      base
+        ..color = Brand.red
+        ..shader = const SweepGradient(colors: [Brand.gold, Brand.red, Brand.gold]).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.value != value || o.track != track;
 }
 
 class Tag extends StatelessWidget {
@@ -284,22 +408,29 @@ class InputRow extends StatelessWidget {
 }
 
 /// Page scaffold with an iOS large title that collapses on scroll.
+/// Set by the app shell; pages show a settings button when it is set.
+VoidCallback? openSettings;
+
 class LargeTitlePage extends StatelessWidget {
-  const LargeTitlePage({super.key, required this.title, required this.slivers, this.trailing});
+  const LargeTitlePage({super.key, required this.title, required this.slivers, this.trailing, this.showSettings = true});
   final String title;
   final List<Widget> slivers;
   final Widget? trailing;
+  final bool showSettings;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final settings = showSettings && openSettings != null
+        ? CupertinoButton(padding: EdgeInsets.zero, onPressed: openSettings, child: Icon(CupertinoIcons.gear, color: p.text, size: 24))
+        : null;
     return CustomScrollView(slivers: [
       CupertinoSliverNavigationBar(
         largeTitle: Text(title),
         backgroundColor: p.background.withValues(alpha: 0.92),
         border: Border(bottom: BorderSide(color: p.separator, width: 0.5)),
-        trailing: trailing,
-        automaticallyImplyLeading: false,
+        trailing: trailing ?? settings,
+        automaticallyImplyLeading: !showSettings,
         transitionBetweenRoutes: false,
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 12)),

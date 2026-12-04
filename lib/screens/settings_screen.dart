@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/brain.dart';
+import '../services/video_ai.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
 
@@ -12,15 +13,24 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final key = TextEditingController();
-  bool saved = false;
+  final key = TextEditingController(), gemini = TextEditingController(), model = TextEditingController();
+  bool saved = false, geminiSaved = false;
 
   @override
   void initState() {
     super.initState();
-    YouTubeApi.savedKey().then((k) {
-      if (mounted) setState(() => key.text = k ?? '');
-    });
+    () async {
+      final k = await YouTubeApi.savedKey();
+      final g = await VideoAi.savedKey();
+      final m = await VideoAi.model();
+      if (mounted) {
+        setState(() {
+          key.text = k ?? '';
+          gemini.text = g ?? '';
+          model.text = m == VideoAi.defaultModel ? '' : m;
+        });
+      }
+    }();
   }
 
   @override
@@ -28,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final p = Palette.of(context);
     return LargeTitlePage(
       title: 'الإعدادات',
+      showSettings: false,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
@@ -67,6 +78,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'شلون أجيب المفتاح؟',
                 onTap: () => launchUrl(Uri.parse('https://console.cloud.google.com/apis/library/youtube.googleapis.com'),
                     mode: LaunchMode.externalApplication),
+              ),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Section(
+            header: 'مفتاح Gemini (لفحص الفيديو)',
+            footer: 'مجاني من Google AI Studio. الفيديو يروح لـ Google بس لمن تضغط "افحص الفيديو"، وينحذف بعدها.',
+            children: [
+              InputRow(controller: gemini, placeholder: 'الصق مفتاح Gemini', icon: CupertinoIcons.sparkles, obscure: true),
+              InputRow(controller: model, placeholder: 'الموديل (${VideoAi.defaultModel})', icon: CupertinoIcons.cube),
+              Tile(
+                leading: const IconBadge(CupertinoIcons.checkmark_alt, Brand.green),
+                title: geminiSaved ? 'انحفظ' : 'احفظ',
+                onTap: () async {
+                  await VideoAi.saveKey(gemini.text);
+                  await VideoAi.saveModel(model.text);
+                  setState(() => geminiSaved = true);
+                },
+              ),
+              Tile(
+                leading: const IconBadge(CupertinoIcons.question, Brand.blue),
+                title: 'شلون أجيب مفتاح Gemini؟',
+                onTap: () => launchUrl(Uri.parse('https://aistudio.google.com/apikey'), mode: LaunchMode.externalApplication),
               ),
             ],
           ),
