@@ -149,6 +149,63 @@ class YouTubeApi {
     await _attachChannels(list);
     return list.first;
   }
+
+  /// A whole channel: its stats plus up to [max] latest uploads with full stats.
+  Future<ChannelReport> channelReport(String input, {int max = 100}) async {
+    final q = parseChannelInput(input);
+    if (q == null) throw ApiError('اكتب رابط القناة لو اسمها بعد @');
+    final r = await _get('channels', {'part': 'snippet,statistics,contentDetails', ...q});
+    final items = r['items'] as List? ?? [];
+    if (items.isEmpty) throw ApiError('ما لكيت هاي القناة.');
+    final it = items.first;
+    final st = it['statistics'] ?? {};
+    final info = ChannelInfo(
+      it['id'],
+      it['snippet']['title'] ?? '',
+      DateTime.parse(it['snippet']['publishedAt']),
+      int.tryParse('${st['subscriberCount'] ?? 0}') ?? 0,
+      int.tryParse('${st['videoCount'] ?? 0}') ?? 0,
+      int.tryParse('${st['viewCount'] ?? 0}') ?? 0,
+    );
+    final avatar = (it['snippet']['thumbnails']?['high'] ?? it['snippet']['thumbnails']?['default'])?['url'] ?? '';
+    final uploads = it['contentDetails']?['relatedPlaylists']?['uploads'] as String?;
+    final ids = <String>[];
+    String? page;
+    while (uploads != null && ids.length < max) {
+      final pl = await _get('playlistItems', {
+        'part': 'contentDetails',
+        'playlistId': uploads,
+        'maxResults': '50',
+        'pageToken': ?page,
+      });
+      ids.addAll((pl['items'] as List).map((e) => e['contentDetails']['videoId'] as String));
+      page = pl['nextPageToken'] as String?;
+      if (page == null) break;
+    }
+    final videos = await videosByIds(ids.take(max).toList());
+    for (final v in videos) {
+      v.channel = info;
+    }
+    videos.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
+    return ChannelReport(info, avatar, videos);
+  }
+}
+
+class ChannelReport {
+  ChannelReport(this.channel, this.avatar, this.videos);
+  final ChannelInfo channel;
+  final String avatar;
+  final List<VideoInfo> videos;
+}
+
+/// Accepts a channel URL, @handle or UC… id and returns the matching channels.list filter.
+Map<String, String>? parseChannelInput(String s) {
+  s = s.trim();
+  final id = RegExp(r'(UC[\w-]{22})').firstMatch(s)?.group(1);
+  if (id != null) return {'id': id};
+  final h = RegExp(r'@([^/?\s]+)').firstMatch(s)?.group(1) ?? (s.isNotEmpty && !s.contains('/') ? s : null);
+  if (h == null) return null;
+  return {'forHandle': '@${Uri.decodeComponent(h)}'};
 }
 
 class ApiError implements Exception {

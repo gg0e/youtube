@@ -5,7 +5,8 @@ import '../services/youtube_api.dart';
 import '../theme.dart';
 
 class CompareScreen extends StatefulWidget {
-  const CompareScreen({super.key});
+  const CompareScreen({super.key, this.pushed = false});
+  final bool pushed;
   @override
   State<CompareScreen> createState() => _CompareScreenState();
 }
@@ -41,6 +42,7 @@ class _CompareScreenState extends State<CompareScreen> {
     final p = Palette.of(context);
     return LargeTitlePage(
       title: 'المقارنة',
+      showSettings: !widget.pushed,
       slivers: [
         SliverToBoxAdapter(
           child: Section(

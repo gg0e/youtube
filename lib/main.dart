@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'screens/brain_screen.dart';
 import 'screens/channel_screen.dart';
 import 'screens/check_screen.dart';
-import 'screens/compare_screen.dart';
 import 'screens/radar_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/stats_screen.dart';
 import 'theme.dart';
 
 void main() => runApp(const LabApp());
@@ -36,7 +36,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int tab = 0;
-  static const pages = [ChannelScreen(), BrainScreen(), RadarScreen(), CompareScreen(), CheckScreen()];
+  static const pages = [ChannelScreen(), StatsScreen(), RadarScreen(), CheckScreen(), BrainScreen()];
 
   @override
   void initState() {
@@ -61,10 +61,10 @@ class _ShellState extends State<Shell> {
         iconSize: 25,
         items: [
           _item(CupertinoIcons.star, CupertinoIcons.star_fill, 'قناتي'),
-          _item(CupertinoIcons.lightbulb, CupertinoIcons.lightbulb_fill, 'الأسرار'),
+          _item(CupertinoIcons.chart_bar, CupertinoIcons.chart_bar_fill, 'الإحصائيات'),
           _item(CupertinoIcons.antenna_radiowaves_left_right, CupertinoIcons.antenna_radiowaves_left_right, 'الرادار'),
-          _item(CupertinoIcons.arrow_right_arrow_left_square, CupertinoIcons.arrow_right_arrow_left_square_fill, 'المقارنة'),
           _item(CupertinoIcons.checkmark_seal, CupertinoIcons.checkmark_seal_fill, 'الفحص'),
+          _item(CupertinoIcons.lightbulb, CupertinoIcons.lightbulb_fill, 'الأسرار'),
         ],
       ),
     );
