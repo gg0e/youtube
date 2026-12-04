@@ -5,8 +5,20 @@ import '../data/brain.dart';
 import '../theme.dart';
 import 'simulator_screen.dart';
 
-class BrainScreen extends StatelessWidget {
+class BrainScreen extends StatefulWidget {
   const BrainScreen({super.key});
+  @override
+  State<BrainScreen> createState() => _BrainScreenState();
+}
+
+class _BrainScreenState extends State<BrainScreen> {
+  String query = '';
+
+  List<Rule> get shown {
+    final q = query.trim();
+    if (q.isEmpty) return rules;
+    return rules.where((r) => r.title.contains(q) || r.detail.contains(q)).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,8 +41,10 @@ class BrainScreen extends StatelessWidget {
                   child: const Icon(CupertinoIcons.slider_horizontal_3, color: Colors.white, size: 26),
                 ),
                 children: [
-                  Text('حرّك نسبة النقر والاحتفاظ والطول، وشوف شلون يوتيوب يكبّر جمهور الفيديو موجة بعد موجة، أو يوقفه.',
-                      style: font(14, color: Colors.white.withValues(alpha: 0.85), height: 1.55)),
+                  Text(
+                    'حرّك نسبة النقر والاحتفاظ والطول، وشوف شلون يوتيوب يكبّر جمهور الفيديو موجة بعد موجة، أو يوقفه.',
+                    style: font(14, color: Colors.white.withValues(alpha: 0.85), height: 1.55),
+                  ),
                 ],
               ),
             ),
@@ -38,38 +52,60 @@ class BrainScreen extends StatelessWidget {
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            child: Row(children: [
-              for (final s in Source.values)
-                Expanded(
-                  child: Container(
-                    margin: const EdgeInsetsDirectional.only(end: 8),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
-                    child: Column(children: [
-                      Text('${rules.where((r) => r.source == s).length}', style: font(22, weight: FontWeight.w700, color: s.color)),
-                      Text(s.label, textAlign: TextAlign.center, maxLines: 2, style: font(11, color: p.secondary, height: 1.2)),
-                    ]),
-                  ),
-                ),
-            ]),
-          ),
-        ),
-        for (final s in Source.values)
-          SliverToBoxAdapter(
-            child: Section(
-              header: s.label,
-              children: [
-                for (final r in rules.where((r) => r.source == s))
-                  Tile(
-                    leading: IconBadge(r.icon, s.color),
-                    title: r.title,
-                    subtitle: r.detail,
-                    onTap: () => _open(context, r),
-                  ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: CupertinoSearchTextField(
+              placeholder: 'دوّر بالأسرار: شورتس، صورة، ربح…',
+              style: font(16, color: p.text),
+              placeholderStyle: font(16, color: p.secondary),
+              backgroundColor: p.fill,
+              onChanged: (v) => setState(() => query = v),
             ),
           ),
+        ),
+        if (query.trim().isNotEmpty && shown.isEmpty) const SliverToBoxAdapter(child: EmptyNote('ما لكيت سر بهاي الكلمة.')),
+        if (query.trim().isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              child: Row(
+                children: [
+                  for (final s in Source.values)
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsetsDirectional.only(end: 8),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+                        child: Column(
+                          children: [
+                            Text(
+                              '${rules.where((r) => r.source == s).length}',
+                              style: font(22, weight: FontWeight.w700, color: s.color),
+                            ),
+                            Text(
+                              s.label,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              style: font(11, color: p.secondary, height: 1.2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        for (final s in Source.values)
+          if (shown.any((r) => r.source == s))
+            SliverToBoxAdapter(
+              child: Section(
+                header: s.label,
+                children: [
+                  for (final r in shown.where((r) => r.source == s))
+                    Tile(leading: IconBadge(r.icon, s.color), title: r.title, subtitle: r.detail, onTap: () => _open(context, r)),
+                ],
+              ),
+            ),
       ],
     );
   }
@@ -85,21 +121,37 @@ class BrainScreen extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            IconBadge(r.icon, r.source.color, size: 52),
-            const SizedBox(height: 14),
-            Text(r.title, style: font(22, weight: FontWeight.w700, color: p.text)),
-            const SizedBox(height: 8),
-            Text(r.detail, style: font(16, color: p.text, height: 1.6)),
-            const SizedBox(height: 18),
-            Row(children: [
-              Icon(r.source.icon, size: 16, color: r.source.color),
-              const SizedBox(width: 6),
-              Text(r.source.label, style: font(13.5, weight: FontWeight.w600, color: r.source.color)),
-            ]),
-            const SizedBox(height: 4),
-            Text(r.ref, textDirection: TextDirection.ltr, style: font(12.5, color: p.secondary)),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBadge(r.icon, r.source.color, size: 52),
+              const SizedBox(height: 14),
+              Text(
+                r.title,
+                style: font(22, weight: FontWeight.w700, color: p.text),
+              ),
+              const SizedBox(height: 8),
+              Text(r.detail, style: font(16, color: p.text, height: 1.6)),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Icon(r.source.icon, size: 16, color: r.source.color),
+                  const SizedBox(width: 6),
+                  Text(
+                    r.source.label,
+                    style: font(13.5, weight: FontWeight.w600, color: r.source.color),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                r.ref,
+                textDirection: TextDirection.ltr,
+                style: font(12.5, color: p.secondary),
+              ),
+            ],
+          ),
         ),
       ),
     );
