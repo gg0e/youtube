@@ -122,10 +122,19 @@ class _CheckScreenState extends State<CheckScreen> {
             InputRow(controller: title, placeholder: 'عنوان الفيديو', icon: CupertinoIcons.textformat),
             FieldRow(
               label: 'المجال',
-              child: Segmented(
-                options: {for (final (i, n) in niches.indexed) i: n.name},
-                value: nicheIndex,
-                onChanged: (v) => setState(() => nicheIndex = v),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (i, n) in niches.indexed)
+                    ChoiceChip(
+                      label: Text(n.name, style: font(12.5, color: nicheIndex == i ? Colors.white : Palette.of(context).text)),
+                      selected: nicheIndex == i,
+                      selectedColor: Brand.red,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => nicheIndex = i),
+                    ),
+                ],
               ),
             ),
             _slider(p, 'الطول', '${minutes.round()} دقيقة', minutes, 1, 60, (v) => minutes = v),

@@ -171,19 +171,22 @@ const rules = <Rule>[
       'خُمس الفيديوهات المقترحة بس تشارك كلمة وحدة ويه عنوان الفيديو. يعني يوتيوب يربط الفيديوهات حسب منو يتفرج عليها، مو حسب التاكات والكلمات.',
       Source.puppets, 'title word overlap 20–24% (948 sidebar slots)'),
   Rule(CupertinoIcons.arrow_up_to_line, 'الفيديوهات الصغيرة تنحط فوك',
-      'الفيديوهات تحت 10 آلاف مشاهدة تطلع بأول 3 اقتراحات أكثر (14%) من المراكز 11–20 (9%). يوتيوب يجرّب الجديد بمكان يبين.',
-      Source.puppets, 'small-video share by sidebar position'),
-  Rule(CupertinoIcons.rectangle_stack_person_crop, 'نفس القناة تاخذ مكان قليل',
-      'بس 8% من أول 3 اقتراحات من نفس قناة الفيديو. الانتشار يجي من الظهور جنب فيديوهات قنوات ثانية، فلازم تشبه جمهورها.',
+      'الفيديوهات تحت 10 آلاف مشاهدة تطلع بأول 3 اقتراحات ضعف ما تطلع بالمراكز الأخيرة (18% ضد 9%). يوتيوب يجرّب الجديد بمكان يبين، مو تحت.',
+      Source.puppets, '2300+ sidebar slots, Dec 2026'),
+  Rule(CupertinoIcons.rectangle_stack_person_crop, 'نفس القناة تاخذ خُمس أول 3',
+      'تقريباً 18% من أول 3 اقتراحات من نفس قناة الفيديو، والباقي من قنوات ثانية. فأغلب انتشارك يجي من الظهور جنب قنوات غيرك، لازم تشبه جمهورها.',
       Source.puppets, 'same-channel share in top 3'),
+  Rule(CupertinoIcons.chart_pie_fill, 'أكو مجالات مفتوحة وأكو محتكرة',
+      'بعلوم الجسم والدراما أكثر من 140 قناة تتقاسم الاقتراحات ومحد ياخذ فوك 4% — سوق مفتوح. بالمقابل القصص الإنكليزي وجسم الإنكليزي قناة وحدة تاخذ سُدس الاقتراحات. اختار مجال موزّع.',
+      Source.puppets, 'channel concentration (HHI) across 15 niches'),
   Rule(CupertinoIcons.person_crop_circle, 'كل شخص يشوف يوتيوب مختلف',
       'بعد 4 فيديوهات بس، الصفحة الرئيسية صارت مختلفة بين المشاهدين بنسبة 96 إلى 98%.',
       Source.puppets, 'home overlap 2–4%'),
 ];
 
-/// How open each niche is to small / new channels (from the puppets).
+/// How open each niche is to small / new channels (from the sock-puppet runs).
 class Niche {
-  const Niche(this.name, this.smallShare, this.top5Share, this.medianMinutes);
+  const Niche(this.name, this.smallShare, this.top5Share, this.medianMinutes, {this.english = false});
   final String name;
 
   /// % of sidebar recommendations with under 10k views.
@@ -192,13 +195,27 @@ class Niche {
   /// % of recommendations taken by the 5 biggest channels.
   final int top5Share;
   final int medianMinutes;
+  final bool english;
 
   /// 0..100, higher = easier for a new channel.
   int get openness => (smallShare * 2.5 + (100 - top5Share) * 0.5).clamp(0, 100).round();
 }
 
+/// All niches we measured, Dec 2026. Arabic first.
 const niches = <Niche>[
-  Niche('دراما وقصص', 14, 10, 16),
   Niche('علوم الجسم', 17, 13, 13),
+  Niche('جرائم حقيقية', 22, 36, 34),
+  Niche('دراما وقصص', 14, 10, 16),
+  Niche('طبخ ووصفات', 9, 21, 7),
+  Niche('تقنية', 9, 32, 18),
   Niche('تاريخ وغموض', 6, 28, 33),
+  Niche('ربح من الانترنت', 4, 24, 17),
+  Niche('كوميديا', 2, 31, 20),
+  Niche('أنيميشن', 0, 32, 23),
+  Niche('ترفيه (إنكليزي)', 11, 21, 19, english: true),
+  Niche('قصص (إنكليزي)', 14, 35, 50, english: true),
+  Niche('علوم (إنكليزي)', 10, 26, 16, english: true),
+  Niche('تاريخ (إنكليزي)', 8, 24, 53, english: true),
+  Niche('تعليم كوميدي (إنكليزي)', 8, 31, 21, english: true),
+  Niche('جسم (إنكليزي)', 8, 49, 23, english: true),
 ];
