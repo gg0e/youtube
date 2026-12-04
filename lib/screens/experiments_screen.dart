@@ -18,6 +18,7 @@ class ExperimentsScreen extends StatelessWidget {
         const SliverToBoxAdapter(
           child: EmptyNote('تجارب سويناها بإيدنا على يوتيوب: متصفحات جديدة بدون حساب، نتحكم بشي واحد ونقيس شنو يتغير. مراقبة بس، بدون أي تلاعب.'),
         ),
+        SliverToBoxAdapter(child: _decisionWindow(context)),
         for (final (i, e) in experiments.indexed)
           SliverToBoxAdapter(
             child: Padding(
@@ -62,6 +63,65 @@ class ExperimentsScreen extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _decisionWindow(BuildContext context) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('شوكت يقرر يوتيوب مصير القناة؟', style: font(17, weight: FontWeight.w700, color: p.text)),
+          const SizedBox(height: 4),
+          Text('درّبنا نموذج يتنبأ بالقناة الصاروخية من بيانات لحد كل أسبوع. كل ما العمود أعلى، يعني المصير صار أوضح.', style: font(12.5, color: p.secondary)),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 130,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (final (label, auc) in decisionWindow)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Text('${(auc * 100).round()}', style: font(10, weight: FontWeight.w700, color: p.text)),
+                      const SizedBox(height: 2),
+                      FractionallySizedBox(
+                        widthFactor: 1,
+                        child: Container(
+                          height: 90 * ((auc - 0.5) / 0.5).clamp(0.05, 1),
+                          decoration: BoxDecoration(
+                            gradient: auc >= 0.85 ? null : brandGradient,
+                            color: auc >= 0.85 ? Brand.green : null,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(label.replaceAll('أسبوع ', ''), style: font(10, color: p.secondary)),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Brand.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: 'السر: ', style: font(14.5, weight: FontWeight.w700, color: Brand.red)),
+              TextSpan(
+                text: 'بأول أسبوع التنبؤ شبه حظ (56%)، وما يصير قوي إلا بالأسبوع 8–12. يعني مصير قناتك ينحسم على مدى شهرين–ثلاثة، مو من فيديو واحد. استمر ولا تيأس بدري.',
+                style: font(14.5, weight: FontWeight.w500, color: p.text),
+              ),
+            ])),
+          ),
+          const SizedBox(height: 6),
+          Text('الأرقام دقة التنبؤ من 50 (حظ) لـ 100 (مؤكد). من تحليل 12 ألف قناة.', style: font(11.5, color: p.secondary)),
+        ]),
+      ),
     );
   }
 

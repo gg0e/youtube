@@ -46,6 +46,19 @@ const experiments = <Experiment>[
   ),
 ];
 
+/// Decision window: how good our rocket prediction is using only data up to each week.
+/// Higher = YouTube has effectively "decided" by then. (deep_secrets.py)
+const decisionWindow = <(String, double)>[
+  ('أسبوع 1', 0.56),
+  ('أسبوع 2', 0.62),
+  ('أسبوع 3', 0.67),
+  ('أسبوع 4', 0.72),
+  ('أسبوع 6', 0.80),
+  ('أسبوع 8', 0.86),
+  ('أسبوع 12', 0.94),
+  ('أسبوع 16', 0.97),
+];
+
 /// Weights of our imitation models (algo_lab.py). Direction: +1 more helps, -1 more hurts.
 class Weight {
   const Weight(this.name, this.weight, this.direction);
