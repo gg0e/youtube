@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../data/brain.dart';
 import '../theme.dart';
+import 'simulator_screen.dart';
 
 class BrainScreen extends StatelessWidget {
   const BrainScreen({super.key});
@@ -12,6 +14,28 @@ class BrainScreen extends StatelessWidget {
     return LargeTitlePage(
       title: 'الأسرار',
       slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: GestureDetector(
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: SimulatorScreen()))),
+              child: HeroCard(
+                eyebrow: 'مختبر تفاعلي',
+                title: 'جرّب الخوارزمية بإيدك',
+                trailing: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+                  child: const Icon(CupertinoIcons.slider_horizontal_3, color: Colors.white, size: 26),
+                ),
+                children: [
+                  Text('حرّك نسبة النقر والاحتفاظ والطول، وشوف شلون يوتيوب يكبّر جمهور الفيديو موجة بعد موجة، أو يوقفه.',
+                      style: font(14, color: Colors.white.withValues(alpha: 0.85), height: 1.55)),
+                ],
+              ),
+            ),
+          ),
+        ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
