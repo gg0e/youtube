@@ -333,3 +333,92 @@ class _IdeasViewState extends State<IdeasView> {
         ]),
       );
 }
+
+// ───────────────────────── Channel idea generator ─────────────────────────
+
+class ChannelIdeasView extends StatefulWidget {
+  const ChannelIdeasView({super.key, required this.audience});
+  final String audience; // 'ar' or 'en'
+  @override
+  State<ChannelIdeasView> createState() => _ChannelIdeasViewState();
+}
+
+class _ChannelIdeasViewState extends State<ChannelIdeasView> {
+  final interests = TextEditingController();
+  bool loading = false;
+  String? error;
+  List<ChannelIdea> ideas = [];
+
+  Future<void> run() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final r = await ChannelIdeaGenerator().generate(audience: widget.audience, interests: interests.text);
+      setState(() => ideas = r);
+    } catch (e) {
+      setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Column(children: [
+      Section(
+        header: 'ولّد لي قناة بالذكاء',
+        footer: 'يختار مجال مفتوح من خريطة الانفتاح المقاسة، ويبنيه على أسرار الوصول.',
+        children: [
+          InputRow(controller: interests, placeholder: 'اهتماماتك أو قوتك (اختياري)', icon: CupertinoIcons.heart),
+        ],
+      ),
+      PrimaryButton('ولّد 6 أفكار قنوات', onPressed: run, loading: loading),
+      if (error != null) EmptyNote(error!, color: Brand.orange),
+      for (final (i, x) in ideas.indexed)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: font(13, weight: FontWeight.w700, color: Colors.white)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(x.name, style: font(16, weight: FontWeight.w700, color: p.text))),
+              ]),
+              const SizedBox(height: 10),
+              _cline(p, CupertinoIcons.scope, Brand.red, 'الزاوية', x.angle),
+              _cline(p, CupertinoIcons.chart_pie_fill, Brand.green, 'ليش مفتوح', x.whyOpen),
+              _cline(p, CupertinoIcons.arrow_turn_up_right, Brand.gold, 'تلتصق بـ', x.attach),
+              _cline(p, CupertinoIcons.film, Brand.blue, 'الشكل', x.format),
+              _cline(p, CupertinoIcons.text_quote, Brand.purple, 'أول فيديو', x.firstVideo),
+            ]),
+          ),
+        ),
+    ]);
+  }
+
+  Widget _cline(Palette p, IconData i, Color c, String k, String v) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(i, size: 16, color: c),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '$k: ', style: font(13.5, weight: FontWeight.w700, color: c)),
+              TextSpan(text: v, style: font(13.5, color: p.text)),
+            ])),
+          ),
+        ]),
+      );
+}

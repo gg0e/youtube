@@ -105,8 +105,8 @@ class _ChannelScreenState extends State<ChannelScreen> {
         SliverList.builder(itemCount: launchPlan.length, itemBuilder: (c, i) => _step(p, i, launchPlan[i])),
         SliverToBoxAdapter(child: EmptyNote(a.dataNote)),
         SliverToBoxAdapter(
-          child: Section(header: 'المجالات العربية حسب الانفتاح', children: [
-            for (final n in [...niches]..sort((x, y) => y.openness.compareTo(x.openness)))
+          child: Section(header: 'المجالات ${audience == 0 ? 'العربية' : 'الإنكليزية'} حسب الانفتاح', children: [
+            for (final n in [...niches.where((n) => n.english == (audience == 1))]..sort((x, y) => y.openness.compareTo(x.openness)))
               Tile(
                 leading: _scoreDot(n.openness),
                 title: n.name,
@@ -114,6 +114,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
               ),
           ]),
         ),
+        SliverToBoxAdapter(child: ChannelIdeasView(audience: audience == 0 ? 'ar' : 'en')),
       ],
     );
   }
