@@ -53,7 +53,18 @@ class YouTubeApi {
     if (r.statusCode != 200) {
       final msg = (body['error']?['message'] ?? 'خطأ ${r.statusCode}').toString();
       if (msg.contains('quota')) throw ApiError('خلصت حصة اليوم من YouTube API. ترجع باچر.');
-      throw ApiError(msg);
+      String? reason;
+      final det = body['error']?['details'];
+      if (det is List) {
+        for (final d in det) {
+          if (d is Map && d['reason'] != null) {
+            reason = d['reason'].toString();
+            break;
+          }
+        }
+      }
+      reason ??= body['error']?['status']?.toString();
+      throw ApiError(reason == null ? msg : '$msg [$reason]');
     }
     return body;
   }

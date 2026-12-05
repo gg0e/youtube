@@ -94,7 +94,7 @@ Reply ONLY with JSON, every field in $lang:
     );
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) {
-      final msg = (body['error']?['message'] ?? 'خطأ ${r.statusCode}').toString();
+      final msg = VideoAi.errorText(body, r.statusCode);
       throw Exception(msg.contains('supported') || msg.contains('URL') || msg.contains('fetch')
           ? 'ما كدر يفتح أحد الرابطين. لازم يكونون فيديوهات يوتيوب علنية.'
           : msg);
@@ -148,7 +148,7 @@ Reply ONLY with JSON, every field in $lang (keep timestamps as m:ss):
     );
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) {
-      final msg = (body['error']?['message'] ?? 'خطأ ${r.statusCode}').toString();
+      final msg = VideoAi.errorText(body, r.statusCode);
       throw Exception(msg.contains('supported') || msg.contains('URL') || msg.contains('fetch')
           ? 'ما كدر يفتح هذا الرابط. لازم يكون فيديو يوتيوب علني ومو طويل جداً.'
           : msg);

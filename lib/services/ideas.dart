@@ -61,7 +61,7 @@ Write every field in simple Iraqi Arabic except names/titles which follow the au
       }),
     );
     final body = jsonDecode(r.body);
-    if (r.statusCode != 200) throw Exception(body['error']?['message'] ?? 'خطأ ${r.statusCode}');
+    if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
     final list = (jsonDecode(text)['channels'] as List?) ?? [];
     return [
@@ -119,7 +119,7 @@ Write hook/promise/thumbnail/why in simple Iraqi Arabic. Title in the audience l
       }),
     );
     final body = jsonDecode(r.body);
-    if (r.statusCode != 200) throw Exception(body['error']?['message'] ?? 'خطأ ${r.statusCode}');
+    if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
     final ideas = (jsonDecode(text)['ideas'] as List?) ?? [];
     return [

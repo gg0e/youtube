@@ -90,10 +90,29 @@ class VideoAi {
 
   String _err(http.Response r) {
     try {
-      return (jsonDecode(r.body)['error']['message'] ?? 'خطأ ${r.statusCode}').toString();
+      return VideoAi.errorText(jsonDecode(r.body), r.statusCode);
     } catch (_) {
       return 'خطأ ${r.statusCode}';
     }
+  }
+
+  /// Pulls Google's message AND the real reason/status out of an error body,
+  /// so the user sees e.g. "... [API_KEY_IOS_APP_BLOCKED]" instead of a vague line.
+  static String errorText(dynamic body, int code) {
+    final e = body is Map ? body['error'] : null;
+    final msg = (e is Map ? e['message'] : null)?.toString() ?? 'خطأ $code';
+    String? reason;
+    final det = e is Map ? e['details'] : null;
+    if (det is List) {
+      for (final d in det) {
+        if (d is Map && d['reason'] != null) {
+          reason = d['reason'].toString();
+          break;
+        }
+      }
+    }
+    reason ??= (e is Map ? e['status'] : null)?.toString();
+    return reason == null ? msg : '$msg [$reason]';
   }
 
   String _prompt(String title, String niche) => '''

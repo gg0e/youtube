@@ -96,7 +96,7 @@ Reply ONLY with JSON, every field in $lang (titles may stay in the channel's lan
       }),
     );
     final body = jsonDecode(r.body);
-    if (r.statusCode != 200) throw Exception(body['error']?['message'] ?? 'خطأ ${r.statusCode}');
+    if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
     final j = jsonDecode(text) as Map<String, dynamic>;
     return Playbook(
@@ -149,7 +149,7 @@ Give 5 recommendations, best first. Reply ONLY with JSON, all fields in $lang ex
       }),
     );
     final body = jsonDecode(r.body);
-    if (r.statusCode != 200) throw Exception(body['error']?['message'] ?? 'خطأ ${r.statusCode}');
+    if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
     final list = (jsonDecode(text)['plans'] as List?) ?? [];
     return [
