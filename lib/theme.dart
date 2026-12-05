@@ -378,11 +378,12 @@ class FieldRow extends StatelessWidget {
 
 /// Plain text field styled to sit inside a Section row.
 class InputRow extends StatelessWidget {
-  const InputRow({super.key, required this.controller, required this.placeholder, this.icon, this.obscure = false});
+  const InputRow({super.key, required this.controller, required this.placeholder, this.icon, this.obscure = false, this.number = false});
   final TextEditingController controller;
   final String placeholder;
   final IconData? icon;
   final bool obscure;
+  final bool number;
 
   @override
   Widget build(BuildContext context) {
@@ -396,6 +397,7 @@ class InputRow extends StatelessWidget {
             controller: controller,
             placeholder: placeholder,
             obscureText: obscure,
+            keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : null,
             padding: const EdgeInsets.symmetric(vertical: 12),
             style: font(16, color: p.text),
             placeholderStyle: font(16, color: p.secondary),
