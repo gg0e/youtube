@@ -93,6 +93,33 @@ class YouTubeApi {
     return young.where((v) => seen.add(v.channelId)).take(limit).toList();
   }
 
+  /// Plain video search. [days] > 0 limits to recently published; [withChannels]
+  /// also attaches channel stats (one extra quota unit per 50 channels).
+  Future<List<VideoInfo>> searchVideos({
+    required String q,
+    int days = 0,
+    String order = 'relevance',
+    int limit = 25,
+    bool ar = true,
+    bool withChannels = false,
+  }) async {
+    final params = {
+      'part': 'id',
+      'type': 'video',
+      'q': q,
+      'order': order,
+      'maxResults': '${limit.clamp(1, 50)}',
+      'relevanceLanguage': ar ? 'ar' : 'en',
+      if (days > 0) 'publishedAfter': DateTime.now().toUtc().subtract(Duration(days: days)).toIso8601String(),
+    };
+    final s = await _get('search', params);
+    final ids = (s['items'] as List).map((e) => e['id']?['videoId'] as String?).whereType<String>().toList();
+    if (ids.isEmpty) return [];
+    final vids = await videosByIds(ids);
+    if (withChannels) await _attachChannels(vids);
+    return vids;
+  }
+
   Future<List<VideoInfo>> videosByIds(List<String> ids) async {
     final out = <VideoInfo>[];
     for (var i = 0; i < ids.length; i += 50) {
