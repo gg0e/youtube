@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/brain.dart';
 import '../theme.dart';
+import 'ab_lab_screen.dart';
 import 'experiments_screen.dart';
 import 'inside_screen.dart';
 import 'weights_screen.dart';
@@ -79,6 +80,12 @@ class _BrainScreenState extends State<BrainScreen> {
               title: 'تجاربنا المباشرة',
               subtitle: 'تجارب سويناها على يوتيوب نفسه، بالأرقام',
               onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: ExperimentsScreen()))),
+            ),
+            Tile(
+              leading: const IconBadge(CupertinoIcons.gauge, Brand.red),
+              title: 'مختبر قناتي (A/B)',
+              subtitle: 'سجّل فيديوهاتك وتعلّم أوزان قناتك إنت بالذات',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: AbLabScreen()))),
             ),
           ]),
         ),
