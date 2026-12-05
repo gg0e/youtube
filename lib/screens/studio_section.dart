@@ -19,6 +19,9 @@ class _StudioSectionState extends State<StudioSection> {
   String? error;
   StudioReport? report;
   final extra = <String, VideoInfo>{};
+  int? subsTotal;
+  double? watchHours12mo;
+  num? shortsViews90d;
 
   Future<void> signIn() async {
     setState(() {
@@ -37,6 +40,13 @@ class _StudioSectionState extends State<StudioSection> {
           }
         } catch (_) {}
       }
+      try {
+        final m = await Studio().monetization();
+        final ct = await Studio().channelTotals();
+        watchHours12mo = m.watchHours;
+        shortsViews90d = m.shortsViews;
+        subsTotal = ct.subs;
+      } catch (_) {}
       setState(() => report = r);
     } catch (e) {
       setState(() => error = e.toString().replaceFirst('Exception: ', ''));
@@ -59,6 +69,7 @@ class _StudioSectionState extends State<StudioSection> {
     if (r == null) return _signInCard(p);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _hero(r),
+      if (subsTotal != null) _monetization(p),
       _traffic(p, r),
       if (r.countries.isNotEmpty) _countries(p, r),
       Section(
@@ -138,6 +149,49 @@ class _StudioSectionState extends State<StudioSection> {
           ]),
         ],
       ),
+    );
+  }
+
+  Widget _monetization(Palette p) {
+    final subs = subsTotal ?? 0;
+    final wh = watchHours12mo ?? 0;
+    final sv = shortsViews90d ?? 0;
+    final subsOk = subs >= 1000;
+    final eligible = subsOk && (wh >= 4000 || sv >= 10000000);
+
+    Widget bar(String label, double value, double target, String targetText) {
+      final done = value >= target;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(label, style: font(14.5, color: p.text))),
+            Text('${fmt(value)} / $targetText', style: font(14, weight: FontWeight.w700, color: done ? Brand.green : p.text)),
+          ]),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: (value / target).clamp(0.0, 1.0),
+              minHeight: 7,
+              backgroundColor: p.fill,
+              color: done ? Brand.green : Brand.red,
+            ),
+          ),
+        ]),
+      );
+    }
+
+    return Section(
+      header: 'متابعة شروط الربح (YPP)',
+      footer: eligible
+          ? '🎉 حقّقت الشروط الأساسية! تكدر تقدّم على برنامج الشركاء.'
+          : 'تحتاج: 1000 مشترك + (4000 ساعة مشاهدة بآخر سنة، أو 10 مليون مشاهدة شورتس بآخر 90 يوم).',
+      children: [
+        bar('مشتركين', subs.toDouble(), 1000, '1000'),
+        bar('ساعات مشاهدة (12 شهر)', wh, 4000, '4000'),
+        bar('مشاهدات شورتس (90 يوم)', sv.toDouble(), 10000000, '10 مليون'),
+      ],
     );
   }
 

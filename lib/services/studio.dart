@@ -63,6 +63,21 @@ class Studio {
 
   static String _d(DateTime d) => d.toIso8601String().substring(0, 10);
 
+  /// Total channel subscribers / videos / views for the signed-in account.
+  Future<({int subs, int videos, num views})> channelTotals() async {
+    if (_token == null) throw Exception('سجل دخول أول.');
+    final uri = Uri.https('www.googleapis.com', '/youtube/v3/channels', {'part': 'statistics', 'mine': 'true'});
+    final r = await http.get(uri, headers: {'Authorization': 'Bearer $_token'});
+    final body = jsonDecode(r.body) as Map<String, dynamic>;
+    final items = body['items'] as List? ?? [];
+    final st = items.isEmpty ? {} : (items.first['statistics'] ?? {});
+    return (
+      subs: int.tryParse('${st['subscriberCount'] ?? 0}') ?? 0,
+      videos: int.tryParse('${st['videoCount'] ?? 0}') ?? 0,
+      views: num.tryParse('${st['viewCount'] ?? 0}') ?? 0,
+    );
+  }
+
   List<Map<String, num>> _rows(Map<String, dynamic> body) {
     final cols = [for (final h in body['columnHeaders'] as List) h['name'] as String];
     return [
