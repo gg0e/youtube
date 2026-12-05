@@ -41,7 +41,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
             child: switch (section) {
               1 => const PlanView(),
               2 => const MoneyView(),
-              _ => const IdeasView(),
+              _ => const IdeasHub(),
             },
           ),
         ],

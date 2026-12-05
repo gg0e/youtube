@@ -7,6 +7,7 @@ import '../data/plan30.dart';
 import '../services/ideas.dart';
 import '../services/scoring.dart';
 import '../services/studio.dart';
+import '../services/winners.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
 
@@ -409,6 +410,178 @@ class _ChannelIdeasViewState extends State<ChannelIdeasView> {
   }
 
   Widget _cline(Palette p, IconData i, Color c, String k, String v) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(i, size: 16, color: c),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '$k: ', style: font(13.5, weight: FontWeight.w700, color: c)),
+              TextSpan(text: v, style: font(13.5, color: p.text)),
+            ])),
+          ),
+        ]),
+      );
+}
+
+// ───────────────────────── Ideas hub (winners miner + idea generator) ─────────────────────────
+
+class IdeasHub extends StatefulWidget {
+  const IdeasHub({super.key});
+  @override
+  State<IdeasHub> createState() => _IdeasHubState();
+}
+
+class _IdeasHubState extends State<IdeasHub> {
+  int mode = 0;
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Segmented(options: const {0: 'منجم الناجح', 1: 'اقتراحات'}, value: mode, onChanged: (v) => setState(() => mode = v)),
+      ),
+      if (mode == 0) const WinnersView() else const IdeasView(),
+    ]);
+  }
+}
+
+// ───────────────────────── Winning-content miner ─────────────────────────
+
+class WinnersView extends StatefulWidget {
+  const WinnersView({super.key});
+  @override
+  State<WinnersView> createState() => _WinnersViewState();
+}
+
+class _WinnersViewState extends State<WinnersView> {
+  final _svc = WinnerMiner();
+  final niche = TextEditingController(text: niches.first.name);
+  String audience = 'ar';
+  int period = 7;
+  bool finding = false, planning = false;
+  String? error;
+  List<Winner> winners = [];
+  List<ContentPlan> plans = [];
+
+  Future<void> _find() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      finding = true;
+      error = null;
+      winners = [];
+      plans = [];
+    });
+    try {
+      final r = await _svc.find(niche: niche.text, days: period, ar: audience == 'ar');
+      setState(() => winners = r);
+    } catch (e) {
+      setState(() => error = e.toString().replaceFirst('Exception: ', '').replaceFirst('ApiError: ', ''));
+    } finally {
+      if (mounted) setState(() => finding = false);
+    }
+  }
+
+  Future<void> _plan() async {
+    setState(() {
+      planning = true;
+      error = null;
+    });
+    try {
+      final r = await _svc.plan(niche: niche.text, audience: audience, winners: winners);
+      setState(() => plans = r);
+    } catch (e) {
+      setState(() => error = e.toString().replaceFirst('Exception: ', '').replaceFirst('ApiError: ', ''));
+    } finally {
+      if (mounted) setState(() => planning = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Column(children: [
+      Section(
+        header: 'منجم المحتوى الناجح',
+        footer: 'يبحث بيوتيوب عن المحتوى المنفجر هالفترة، يفحصه بعقل التطبيق، وبعدها يولّد اقتراحات + خطة مبنية عليه.',
+        children: [
+          InputRow(controller: niche, placeholder: 'مجال قناتك', icon: CupertinoIcons.square_grid_2x2),
+          FieldRow(label: 'اللغة', child: Segmented(options: const {'ar': 'عربي', 'en': 'إنكليزي'}, value: audience, onChanged: (v) => setState(() => audience = v))),
+          FieldRow(label: 'المدة', child: Segmented(options: const {7: 'أسبوع', 30: 'شهر'}, value: period, onChanged: (v) => setState(() => period = v))),
+        ],
+      ),
+      PrimaryButton('ابحث عن المحتوى الناجح', onPressed: _find, loading: finding),
+      if (error != null) EmptyNote(error!, color: Brand.orange),
+      if (winners.isEmpty && !finding && error == null)
+        const EmptyNote('يجيب الفيديوهات اللي تفوّقت على قنواتها هالفترة (يوتيوب دفعها لغرباء)، ويفحص ليش نجحت. يحتاج مفتاح YouTube API.'),
+      for (final w in winners) _winnerCard(p, w),
+      if (winners.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        PrimaryButton('ولّد اقتراحات + خطة من الفائزين', onPressed: _plan, loading: planning),
+        for (final (i, x) in plans.indexed) _planCard(p, i, x),
+      ],
+    ]);
+  }
+
+  Widget _winnerCard(Palette p, Winner w) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text(w.v.title, style: font(15, weight: FontWeight.w700, color: p.text))),
+              if (w.outlierX >= 2) Tag('×${w.outlierX.toStringAsFixed(1)} قناته', color: Brand.green),
+            ]),
+            const SizedBox(height: 4),
+            Text('${w.v.channelTitle} • ${fmt(w.v.views)} مشاهدة • ${fmtDuration(w.v.durationSec)}', style: font(12.5, color: p.secondary)),
+            const SizedBox(height: 8),
+            for (final r in w.why.take(4))
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Padding(padding: EdgeInsets.only(top: 6), child: Icon(CupertinoIcons.circle_fill, size: 5, color: Brand.red)),
+                  const SizedBox(width: 7),
+                  Expanded(child: Text(r, style: font(13, color: p.text))),
+                ]),
+              ),
+          ]),
+        ),
+      );
+
+  Widget _planCard(Palette p, int i, ContentPlan x) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Brand.green.withValues(alpha: 0.35)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+                child: Text('${i + 1}', style: font(12.5, weight: FontWeight.w700, color: Colors.white)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(x.title, style: font(15.5, weight: FontWeight.w700, color: p.text))),
+            ]),
+            const SizedBox(height: 8),
+            _pl(p, CupertinoIcons.doc_on_doc, Brand.gold, 'مبني على', x.modeledOn),
+            _pl(p, CupertinoIcons.timer, Brand.red, 'أول 5 ثواني', x.hook),
+            _pl(p, CupertinoIcons.film, Brand.blue, 'الطول', x.length),
+            _pl(p, CupertinoIcons.calendar, Brand.purple, 'الوتيرة', x.cadence),
+            _pl(p, CupertinoIcons.arrow_turn_up_right, Brand.teal, 'تلتصق بـ', x.attach),
+            _pl(p, CupertinoIcons.flame, Brand.orange, 'ليش يفوز', x.why),
+          ]),
+        ),
+      );
+
+  Widget _pl(Palette p, IconData i, Color c, String k, String v) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(i, size: 16, color: c),
