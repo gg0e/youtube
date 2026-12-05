@@ -6,6 +6,8 @@ import '../services/scoring.dart';
 import '../services/watchlist.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
+import 'deconstruct_screen.dart';
+import 'playbook_screen.dart';
 
 class RadarScreen extends StatefulWidget {
   const RadarScreen({super.key});
@@ -265,6 +267,14 @@ class _VideoCardState extends State<_VideoCard> {
                   ),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Row(children: [
+                Expanded(child: _miniBtn(CupertinoIcons.wand_stars, Brand.teal, 'فكّك الفيديو', () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => DeconstructScreen(url: v.url, autoRun: true))))),
+                const SizedBox(width: 8),
+                Expanded(child: _miniBtn(CupertinoIcons.book_fill, Brand.purple, 'دليل تقلّده', () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => PlaybookScreen(channelInput: v.channelId))))),
+              ]),
+            ),
             InkWell(
               onTap: () => setState(() => open = !open),
               child: Padding(
@@ -301,5 +311,19 @@ class _VideoCardState extends State<_VideoCard> {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
         child: Text(t, style: font(12, weight: FontWeight.w600, color: Colors.white)),
+      );
+
+  Widget _miniBtn(IconData icon, Color c, String label, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 15, color: c),
+            const SizedBox(width: 6),
+            Text(label, style: font(13, weight: FontWeight.w700, color: c)),
+          ]),
+        ),
       );
 }

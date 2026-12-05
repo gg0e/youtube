@@ -20,6 +20,13 @@ class ContentPlan {
   final String title, modeledOn, hook, length, cadence, attach, why;
 }
 
+/// A guide to make your channel succeed like a specific successful channel.
+class Playbook {
+  Playbook(this.channelTitle, this.formula, this.why, this.steps, this.firstVideos);
+  final String channelTitle, formula;
+  final List<String> why, steps, firstVideos;
+}
+
 /// Mines YouTube for content that is winning RIGHT NOW, reads why it won, then
 /// turns the pattern into recommendations + an action plan grounded in the brain.
 class WinnerMiner {
@@ -46,6 +53,59 @@ class WinnerMiner {
       }
     }
     return winners.take(12).toList();
+  }
+
+  /// Study a whole successful channel and produce a guide to replicate it.
+  Future<Playbook> channelPlaybook({required String channelInput, required String audience}) async {
+    final rep = await _yt.channelReport(channelInput, max: 30);
+    final key = await VideoAi.savedKey();
+    if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أطلّع الدليل.');
+    final model = await VideoAi.model();
+    final ar = audience != 'en';
+    final lang = ar ? 'simple Iraqi Arabic' : 'English';
+    final c = rep.channel;
+    final top = [...rep.videos]..sort((a, b) => b.views.compareTo(a.views));
+    final examples = [for (final v in top.take(12)) '- "${v.title}" | ${fmt(v.views)} views | ${fmtDuration(v.durationSec)}'].join('\n');
+    final prompt = '''
+Study this successful YouTube channel and write a guide for a NEW creator to build a channel that wins the same way.
+Channel: "${c.title}" — ${fmt(c.subs)} subscribers, ${c.videoCount} videos, ${c.ageDays} days old, ~${fmt(c.viewsPerVideo)} views per video.
+Its top videos:
+$examples
+
+From these, infer the repeatable formula (topic, angle, length, framing). Then give a concrete replication guide grounded in these measured rules: reach comes from one tight topic adjacent to active big videos; freshness helps; the mega-weight is watch time per video; honesty beats clickbait; 10–20 min; the breakout video is usually the 6th+, so plan a repeatable series and keep posting.
+
+Reply ONLY with JSON, every field in $lang (titles may stay in the channel's language):
+{
+ "formula": "the repeatable formula behind this channel, 1-2 lines",
+ "why": ["why this channel succeeds — concrete reasons", "..."],
+ "steps": ["step-by-step guide to build a channel like it", "..."],
+ "first_videos": ["a concrete first video idea + its hook", "..."]
+}''';
+    final r = await http.post(
+      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': prompt}
+            ]
+          }
+        ],
+        'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.7},
+      }),
+    );
+    final body = jsonDecode(r.body);
+    if (r.statusCode != 200) throw Exception(body['error']?['message'] ?? 'خطأ ${r.statusCode}');
+    final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
+    final j = jsonDecode(text) as Map<String, dynamic>;
+    return Playbook(
+      c.title,
+      '${j['formula'] ?? ''}',
+      [for (final x in (j['why'] as List? ?? [])) '$x'],
+      [for (final x in (j['steps'] as List? ?? [])) '$x'],
+      [for (final x in (j['first_videos'] as List? ?? [])) '$x'],
+    );
   }
 
   Future<List<ContentPlan>> plan({required String niche, required String audience, required List<Winner> winners}) async {
