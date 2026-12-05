@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class VideoAi {
   static const keyPref = 'gemini_api_key';
   static const modelPref = 'gemini_model';
-  static const defaultModel = 'gemini-2.5-flash';
+  static const defaultModel = 'gemini-flash-latest';
   static const _base = 'https://generativelanguage.googleapis.com';
 
   static Future<String?> savedKey() async => (await SharedPreferences.getInstance()).getString(keyPref);
