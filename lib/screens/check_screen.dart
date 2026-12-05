@@ -114,7 +114,13 @@ class _CheckScreenState extends State<CheckScreen> {
       slivers: [
         SliverToBoxAdapter(child: _uploadCard(p)),
         if (video != null) SliverToBoxAdapter(child: PrimaryButton('افحص الفيديو بالذكاء الاصطناعي', onPressed: analyse, loading: analysing)),
-        if (analysing && status != null) SliverToBoxAdapter(child: EmptyNote(status!)),
+        if (analysing)
+          SliverToBoxAdapter(
+            child: AnalyzingBar(
+              status ?? 'جاري المعالجة…',
+              estimateSeconds: videoBytes == null ? 90 : ((videoBytes! / 1e6) * 1.2 + 60).round().clamp(60, 240),
+            ),
+          ),
         if (aiError != null) SliverToBoxAdapter(child: EmptyNote(aiError!, color: Brand.orange)),
         if (review != null) ..._reviewSlivers(p, review!),
         SliverToBoxAdapter(

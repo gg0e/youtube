@@ -71,7 +71,7 @@ class VideoAi {
     final key = await savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أفحص الفيديو نفسه.');
 
-    onStatus?.call('كاعد أرفع الفيديو…');
+    onStatus?.call('جاري رفع الفيديو…');
     final start = await http.post(
       Uri.parse('$_base/upload/v1beta/files?key=$key'),
       headers: {
