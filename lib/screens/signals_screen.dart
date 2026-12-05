@@ -49,6 +49,7 @@ class _SignalsScreenState extends State<SignalsScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton('افحص الإشارات', onPressed: _run, loading: loading)),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري فحص الإشارات', estimateSeconds: 20)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (vi != null) ...[
           SliverToBoxAdapter(

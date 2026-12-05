@@ -85,6 +85,7 @@ class _AbLabScreenState extends State<AbLabScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton('اجلب الفيديو', onPressed: _fetch, loading: fetching)),
+        if (fetching) const SliverToBoxAdapter(child: AnalyzingBar('جاري جلب الفيديو', estimateSeconds: 20)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (pending != null) SliverToBoxAdapter(child: _tagger(p)),
         if (insights.isNotEmpty)

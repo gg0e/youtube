@@ -60,7 +60,7 @@ class _KeywordsScreenState extends State<KeywordsScreen> {
           ),
         ),
         SliverToBoxAdapter(child: _controls(p)),
-        if (status != null && loading) SliverToBoxAdapter(child: EmptyNote(status!)),
+        if (loading) SliverToBoxAdapter(child: AnalyzingBar(status ?? 'جاري المعالجة…', estimateSeconds: 30)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (results.isEmpty && !loading && error == null)
           SliverToBoxAdapter(

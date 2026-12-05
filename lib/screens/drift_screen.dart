@@ -57,6 +57,7 @@ class _DriftScreenState extends State<DriftScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton('خذ لقطة الآن', onPressed: _snap, loading: loading)),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري أخذ اللقطة', estimateSeconds: 25)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (snaps.length >= 2) SliverToBoxAdapter(child: _deltaCard(p, snaps[0], snaps[1])),
         if (snaps.isNotEmpty)

@@ -178,6 +178,7 @@ class _MoneyViewState extends State<MoneyView> {
         ),
       ),
       PrimaryButton(subs == null ? 'احسب' : 'حدّث', onPressed: load, loading: loading),
+      if (loading) const AnalyzingBar('جاري حساب أرقام قناتك', estimateSeconds: 30),
       if (error != null) EmptyNote(error!, color: Brand.orange),
       for (final t in tiers) _tier(p, t),
       Section(header: 'شلون توصل أسرع', children: const [
@@ -288,6 +289,7 @@ class _IdeasViewState extends State<IdeasView> {
         FieldRow(label: 'الجمهور', child: Segmented(options: const {'ar': 'عربي', 'en': 'إنكليزي'}, value: audience, onChanged: (v) => setState(() => audience = v))),
       ]),
       PrimaryButton('ولّد 10 أفكار', onPressed: run, loading: loading),
+      if (loading) const AnalyzingBar('جاري توليد الأفكار', estimateSeconds: 40),
       if (error != null) EmptyNote(error!, color: Brand.orange),
       if (ideas.isEmpty && error == null && !loading)
         const EmptyNote('كل فكرة تطلع وياها: العنوان، وأول 5 ثواني، والوعد قبل الثانية 30، والصورة المصغرة، وليش ممكن تنتشر.'),
@@ -379,6 +381,7 @@ class _ChannelIdeasViewState extends State<ChannelIdeasView> {
         ],
       ),
       PrimaryButton('ولّد 6 أفكار قنوات', onPressed: run, loading: loading),
+      if (loading) const AnalyzingBar('جاري توليد أفكار القنوات', estimateSeconds: 45),
       if (error != null) EmptyNote(error!, color: Brand.orange),
       for (final (i, x) in ideas.indexed)
         Padding(
@@ -512,6 +515,7 @@ class _WinnersViewState extends State<WinnersView> {
         ],
       ),
       PrimaryButton('ابحث عن المحتوى الناجح', onPressed: _find, loading: finding),
+      if (finding) const AnalyzingBar('جاري البحث عن المحتوى الناجح', estimateSeconds: 30),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: GestureDetector(
@@ -530,6 +534,7 @@ class _WinnersViewState extends State<WinnersView> {
       if (winners.isNotEmpty) ...[
         const SizedBox(height: 4),
         PrimaryButton('ولّد اقتراحات + خطة من الفائزين', onPressed: _plan, loading: planning),
+        if (planning) const AnalyzingBar('جاري توليد الاقتراحات والخطة', estimateSeconds: 60),
         for (final (i, x) in plans.indexed) _planCard(p, i, x),
       ],
     ]);

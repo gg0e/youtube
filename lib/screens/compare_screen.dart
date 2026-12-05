@@ -74,6 +74,7 @@ class _CompareScreenState extends State<CompareScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton('قارن', onPressed: run, loading: loading)),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري جلب الفيديوين', estimateSeconds: 20)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (va == null && error == null)
           const SliverToBoxAdapter(child: EmptyNote('حط فيديو انتشر وفيديو ما انتشر، ويطلع لك الفرق بيناتهم نقطة نقطة.')),

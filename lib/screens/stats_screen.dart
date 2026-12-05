@@ -81,6 +81,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton(r == null ? 'حلل القناة' : 'حدّث التحليل', onPressed: load, loading: loading)),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري تحليل القناة', estimateSeconds: 45)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         SliverToBoxAdapter(child: StudioSection(publicVideos: r?.videos ?? const [])),
         if (r == null && error == null && !loading)

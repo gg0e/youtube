@@ -114,6 +114,7 @@ class _RadarScreenState extends State<RadarScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton('ابحث عن القنوات', onPressed: run, loading: loading)),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري البحث عن القنوات', estimateSeconds: 30)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (results.isNotEmpty)
           SliverToBoxAdapter(
