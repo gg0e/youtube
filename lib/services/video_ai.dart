@@ -17,6 +17,38 @@ class VideoAi {
   /// A header that lets iOS-app-restricted keys accept our requests.
   static const iosHeader = {'X-Ios-Bundle-Identifier': iosBundleId};
 
+  /// A lighter model with more free-tier capacity, used if the main one is overloaded.
+  static const fallbackModel = 'gemini-flash-lite-latest';
+
+  /// Posts a generateContent request with the chosen model, retrying on transient
+  /// "overloaded / UNAVAILABLE" errors and falling back to a lighter model.
+  /// Returns the last HTTP response (caller checks statusCode + errorText).
+  static Future<http.Response> genContent(String key, Map<String, dynamic> body) async {
+    final primary = await model();
+    final models = <String>[primary, if (primary != fallbackModel) fallbackModel];
+    final payload = jsonEncode(body);
+    http.Response? last;
+    for (final m in models) {
+      for (var i = 0; i < 2; i++) {
+        last = await http.post(
+          Uri.parse('$_base/v1beta/models/$m:generateContent?key=$key'),
+          headers: {...iosHeader, 'Content-Type': 'application/json'},
+          body: payload,
+        );
+        if (last.statusCode == 200) return last;
+        final b = last.body;
+        final transient = last.statusCode == 503 ||
+            b.contains('UNAVAILABLE') ||
+            b.contains('overloaded') ||
+            b.contains('high demand') ||
+            b.contains('try again');
+        if (!transient) return last; // a real error (bad key, bad request) — surface it
+        await Future.delayed(const Duration(seconds: 2));
+      }
+    }
+    return last!;
+  }
+
   static Future<String?> savedKey() async {
     final k = (await SharedPreferences.getInstance()).getString(keyPref);
     if (k != null && k.isNotEmpty) return k;
@@ -74,24 +106,19 @@ class VideoAi {
     if (file['state'] != 'ACTIVE') throw Exception('الفيديو ما اكتمل تجهيزه. جرب مرة ثانية.');
 
     onStatus?.call('كاعد أحلل…');
-    final m = await model();
-    final gen = await http.post(
-      Uri.parse('$_base/v1beta/models/$m:generateContent?key=$key'),
-      headers: {...iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {
-                'file_data': {'mime_type': mimeType, 'file_uri': file['uri']}
-              },
-              {'text': _prompt(title, niche)},
-            ]
-          }
-        ],
-        'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.3},
-      }),
-    );
+    final gen = await VideoAi.genContent(key, {
+      'contents': [
+        {
+          'parts': [
+            {
+              'file_data': {'mime_type': mimeType, 'file_uri': file['uri']}
+            },
+            {'text': _prompt(title, niche)},
+          ]
+        }
+      ],
+      'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.3},
+    });
     if (gen.statusCode != 200) throw Exception(_err(gen));
     final text = jsonDecode(gen.body)['candidates'][0]['content']['parts'][0]['text'] as String;
     http.delete(Uri.parse('$_base/v1beta/${file['name']}?key=$key')).ignore();

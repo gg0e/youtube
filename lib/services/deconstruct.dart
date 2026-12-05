@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import 'video_ai.dart';
 
 /// A full breakdown of a successful YouTube video, part by part.
@@ -57,7 +55,6 @@ class Deconstructor {
   Future<Comparison> compare(String winnerUrl, String loserUrl, {bool ar = true}) async {
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أقارن الفيديوهات.');
-    final model = await VideoAi.model();
     final lang = ar ? 'simple Iraqi Arabic' : 'English';
     final prompt = '''
 VIDEO A is the one that SUCCEEDED (got pushed widely). VIDEO B underperformed on a similar topic.
@@ -70,10 +67,7 @@ Reply ONLY with JSON, every field in $lang:
  "loser_fixes": ["what B should change", "..."],
  "copy": ["what to copy from A for your channel", "..."]
 }''';
-    final r = await http.post(
-      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final r = await VideoAi.genContent(key, {
         'contents': [
           {
             'parts': [
@@ -90,8 +84,7 @@ Reply ONLY with JSON, every field in $lang:
           }
         ],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4},
-      }),
-    );
+    });
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) {
       final msg = VideoAi.errorText(body, r.statusCode);
@@ -106,7 +99,6 @@ Reply ONLY with JSON, every field in $lang:
   Future<Deconstruction> analyze(String url, {bool ar = true}) async {
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أفكّك الفيديو.');
-    final model = await VideoAi.model();
     final lang = ar ? 'simple Iraqi Arabic' : 'English';
     final prompt = '''
 Watch this entire YouTube video and deconstruct it like a film analyst teaching a new creator how to copy what works. Cover every angle: the story/structure, the editing and pacing, shot types and camera angles, the audio (music, sound effects, mix), the narration/script and delivery, and the packaging. Tie each judgement to how YouTube rewards WATCH TIME and holds the first viewers (second-5 ping, concrete promise before 0:30, honest packaging, retention).
@@ -129,10 +121,7 @@ Reply ONLY with JSON, every field in $lang (keep timestamps as m:ss):
  "copy": ["concrete thing a new creator should copy", "..."],
  "verdict": "the single biggest lesson, one line"
 }''';
-    final r = await http.post(
-      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final r = await VideoAi.genContent(key, {
         'contents': [
           {
             'parts': [
@@ -144,8 +133,7 @@ Reply ONLY with JSON, every field in $lang (keep timestamps as m:ss):
           }
         ],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4},
-      }),
-    );
+    });
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) {
       final msg = VideoAi.errorText(body, r.statusCode);

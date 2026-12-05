@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import 'scoring.dart';
 import 'video_ai.dart';
 import 'youtube_api.dart';
@@ -60,7 +58,6 @@ class WinnerMiner {
     final rep = await _yt.channelReport(channelInput, max: 30);
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أطلّع الدليل.');
-    final model = await VideoAi.model();
     final ar = audience != 'en';
     final lang = ar ? 'simple Iraqi Arabic' : 'English';
     final c = rep.channel;
@@ -81,10 +78,7 @@ Reply ONLY with JSON, every field in $lang (titles may stay in the channel's lan
  "steps": ["step-by-step guide to build a channel like it", "..."],
  "first_videos": ["a concrete first video idea + its hook", "..."]
 }''';
-    final r = await http.post(
-      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final r = await VideoAi.genContent(key, {
         'contents': [
           {
             'parts': [
@@ -93,8 +87,7 @@ Reply ONLY with JSON, every field in $lang (titles may stay in the channel's lan
           }
         ],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.7},
-      }),
-    );
+    });
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
@@ -111,7 +104,6 @@ Reply ONLY with JSON, every field in $lang (titles may stay in the channel's lan
   Future<List<ContentPlan>> plan({required String niche, required String audience, required List<Winner> winners}) async {
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أولّد الاقتراحات والخطة.');
-    final model = await VideoAi.model();
     final ar = audience != 'en';
     final lang = ar ? 'Arabic (simple, Iraqi-friendly)' : 'English';
     final examples = [
@@ -134,10 +126,7 @@ Ground every plan in these MEASURED rules:
 
 Give 5 recommendations, best first. Reply ONLY with JSON, all fields in $lang except the title:
 {"plans":[{"title":"video/series title","modeledOn":"which winning pattern it copies, one line","hook":"first 5 seconds","length":"target minutes + format","cadence":"how often to post","attach":"the winning video/cluster it will sit beside","why":"why it can win now, one line"}]}''';
-    final r = await http.post(
-      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final r = await VideoAi.genContent(key, {
         'contents': [
           {
             'parts': [
@@ -146,8 +135,7 @@ Give 5 recommendations, best first. Reply ONLY with JSON, all fields in $lang ex
           }
         ],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.85},
-      }),
-    );
+    });
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;

@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import '../data/brain.dart';
 import 'video_ai.dart';
 
@@ -21,7 +19,6 @@ class ChannelIdeaGenerator {
   Future<List<ChannelIdea>> generate({required String audience, String interests = ''}) async {
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أولّد أفكار القنوات.');
-    final model = await VideoAi.model();
     final english = audience == 'en';
     final lang = english ? 'English' : 'Arabic (simple, Iraqi-friendly)';
     final table = [
@@ -46,10 +43,7 @@ Secrets you must build each concept around (measured, not generic):
 Give 6 concepts, best (most open + best fit) first. Reply ONLY with JSON:
 {"channels":[{"name":"channel concept name","angle":"the one tight topic + format, one line","whyOpen":"why this niche is open for a newcomer, cite the openness","attach":"the big active topic/cluster its videos will sit beside","firstVideo":"a concrete first-video title + its hook in one line","format":"length and style, e.g. 12-min narrated explainer"}]}
 Write every field in simple Iraqi Arabic except names/titles which follow the audience language.''';
-    final r = await http.post(
-      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final r = await VideoAi.genContent(key, {
         'contents': [
           {
             'parts': [
@@ -58,8 +52,7 @@ Write every field in simple Iraqi Arabic except names/titles which follow the au
           }
         ],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.9},
-      }),
-    );
+    });
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
@@ -76,7 +69,6 @@ class IdeaGenerator {
   Future<List<Idea>> generate({required String niche, required String audience, String extra = ''}) async {
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أولّد الأفكار.');
-    final model = await VideoAi.model();
     final lang = audience == 'en' ? 'English' : 'Arabic (simple, Iraqi-friendly fusha for titles)';
     final prompt = '''
 You plan the first videos of a NEW YouTube channel that must get pushed by the recommendation system fast.
@@ -104,10 +96,7 @@ Give 10 DIFFERENT shots (our data: the breakout video is usually the 6th+, so th
 Reply ONLY with JSON:
 {"ideas":[{"title":"...","hook":"first 5 seconds, what we see and hear","promise":"what we say before second 30","thumbnail":"what is in the thumbnail","why":"the big active topic/video this sits beside + why it can spread, one line"}]}
 Write hook/promise/thumbnail/why in simple Iraqi Arabic. Title in the audience language.''';
-    final r = await http.post(
-      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final r = await VideoAi.genContent(key, {
         'contents': [
           {
             'parts': [
@@ -116,8 +105,7 @@ Write hook/promise/thumbnail/why in simple Iraqi Arabic. Title in the audience l
           }
         ],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.9},
-      }),
-    );
+    });
     final body = jsonDecode(r.body);
     if (r.statusCode != 200) throw Exception(VideoAi.errorText(body, r.statusCode));
     final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
