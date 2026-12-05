@@ -34,9 +34,75 @@ class Deconstruction {
   }
 }
 
+/// A side-by-side reading of why one video won and the other didn't.
+class Comparison {
+  Comparison(this.summary, this.reasons, this.loserFixes, this.copy);
+  final String summary;
+  final List<(String aspect, String detail)> reasons; // what the winner did better
+  final List<String> loserFixes; // what the weak one should change
+  final List<String> copy; // what to take for your channel
+
+  factory Comparison.fromJson(Map<String, dynamic> j) => Comparison(
+        '${j['summary'] ?? ''}',
+        [for (final r in (j['reasons'] as List? ?? [])) ('${r['aspect'] ?? ''}', '${r['detail'] ?? ''}')],
+        [for (final f in (j['loser_fixes'] as List? ?? [])) '$f'],
+        [for (final c in (j['copy'] as List? ?? [])) '$c'],
+      );
+}
+
 /// Sends a public YouTube URL straight to Gemini (no upload) and asks it to watch
 /// the whole clip and break it down from every angle, against the lab's rules.
 class Deconstructor {
+  /// Watch BOTH videos and explain, aspect by aspect, why A won and B didn't.
+  Future<Comparison> compare(String winnerUrl, String loserUrl, {bool ar = true}) async {
+    final key = await VideoAi.savedKey();
+    if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أقارن الفيديوهات.');
+    final model = await VideoAi.model();
+    final lang = ar ? 'simple Iraqi Arabic' : 'English';
+    final prompt = '''
+VIDEO A is the one that SUCCEEDED (got pushed widely). VIDEO B underperformed on a similar topic.
+Watch both and explain WHY A won and B didn't — concretely, aspect by aspect: hook/first seconds, story/structure, editing and pacing, shots and angles, audio (music/SFX/mix), narration/script and delivery, title+thumbnail packaging, and retention. Judge by what earns WATCH TIME and holds the first viewers.
+Then say what B should FIX, and what to COPY from A for a new channel.
+Reply ONLY with JSON, every field in $lang:
+{
+ "summary": "the core reason A beat B, one line",
+ "reasons": [{"aspect":"الخطّاف / المونتاج / ...","detail":"what A did better than B here"}],
+ "loser_fixes": ["what B should change", "..."],
+ "copy": ["what to copy from A for your channel", "..."]
+}''';
+    final r = await http.post(
+      Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': 'VIDEO A (the winner):'},
+              {
+                'file_data': {'file_uri': winnerUrl}
+              },
+              {'text': 'VIDEO B (the weaker one):'},
+              {
+                'file_data': {'file_uri': loserUrl}
+              },
+              {'text': prompt},
+            ]
+          }
+        ],
+        'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4},
+      }),
+    );
+    final body = jsonDecode(r.body);
+    if (r.statusCode != 200) {
+      final msg = (body['error']?['message'] ?? 'خطأ ${r.statusCode}').toString();
+      throw Exception(msg.contains('supported') || msg.contains('URL') || msg.contains('fetch')
+          ? 'ما كدر يفتح أحد الرابطين. لازم يكونون فيديوهات يوتيوب علنية.'
+          : msg);
+    }
+    final text = body['candidates'][0]['content']['parts'][0]['text'] as String;
+    return Comparison.fromJson(jsonDecode(text) as Map<String, dynamic>);
+  }
+
   Future<Deconstruction> analyze(String url, {bool ar = true}) async {
     final key = await VideoAi.savedKey();
     if (key == null || key.isEmpty) throw Exception('حط مفتاح Gemini من الإعدادات حتى أفكّك الفيديو.');

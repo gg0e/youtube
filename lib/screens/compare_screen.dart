@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 
+import '../services/deconstruct.dart';
 import '../services/scoring.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
@@ -16,6 +17,25 @@ class _CompareScreenState extends State<CompareScreen> {
   VideoInfo? va, vb;
   bool loading = false;
   String? error;
+  bool deepLoading = false;
+  String? deepError;
+  Comparison? deep;
+
+  Future<void> runDeep() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      deepLoading = true;
+      deepError = null;
+    });
+    try {
+      final r = await Deconstructor().compare(a.text.trim(), b.text.trim());
+      setState(() => deep = r);
+    } catch (e) {
+      setState(() => deepError = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => deepLoading = false);
+    }
+  }
 
   Future<void> run() async {
     FocusScope.of(context).unfocus();
@@ -74,6 +94,67 @@ class _CompareScreenState extends State<CompareScreen> {
               children: [for (final d in compareVideos(va!, vb!)) _row(p, d)],
             ),
           ),
+          SliverToBoxAdapter(child: PrimaryButton('ليش هذا نجح وهذا لا؟ (تحليل عميق)', onPressed: runDeep, loading: deepLoading)),
+          if (deepLoading) const SliverToBoxAdapter(child: EmptyNote('Gemini كاعد يتفرّج على الفيديوين ويقارنهم…')),
+          if (deepError != null) SliverToBoxAdapter(child: EmptyNote(deepError!, color: Brand.orange)),
+          if (deep != null) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Brand.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
+                  child: Text.rich(TextSpan(children: [
+                    const TextSpan(text: '🏆 '),
+                    TextSpan(text: deep!.summary, style: font(14.5, weight: FontWeight.w600, color: p.text, height: 1.45)),
+                  ])),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Section(header: 'ليش الأول فاز — زاوية بزاوية', children: [
+                for (final (aspect, detail) in deep!.reasons)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(aspect, style: font(14, weight: FontWeight.w700, color: Brand.gold)),
+                      const SizedBox(height: 2),
+                      Text(detail, style: font(14, color: p.text, height: 1.4)),
+                    ]),
+                  ),
+              ]),
+            ),
+            if (deep!.loserFixes.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Section(header: 'شنو يصلّح الثاني', children: [
+                  for (final f in deep!.loserFixes)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Icon(CupertinoIcons.wrench_fill, size: 15, color: Brand.orange),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(f, style: font(14, color: p.text, height: 1.4))),
+                      ]),
+                    ),
+                ]),
+              ),
+            if (deep!.copy.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Section(header: 'قلّد هذا بقناتك', children: [
+                  for (final c in deep!.copy)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Icon(CupertinoIcons.checkmark_circle_fill, size: 16, color: Brand.green),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(c, style: font(14, color: p.text, height: 1.4))),
+                      ]),
+                    ),
+                ]),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          ],
         ],
       ],
     );
