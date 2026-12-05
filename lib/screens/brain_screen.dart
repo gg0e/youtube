@@ -5,6 +5,7 @@ import '../data/brain.dart';
 import '../theme.dart';
 import 'ab_lab_screen.dart';
 import 'predictor_screen.dart';
+import 'signals_screen.dart';
 import 'experiments_screen.dart';
 import 'inside_screen.dart';
 import 'weights_screen.dart';
@@ -93,6 +94,12 @@ class _BrainScreenState extends State<BrainScreen> {
               title: 'متنبّئ قناتي',
               subtitle: 'نموذج مُدرَّب على فيديوهاتك يتنبّأ بالفيديو الجاي',
               onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: PredictorScreen()))),
+            ),
+            Tile(
+              leading: const IconBadge(CupertinoIcons.waveform_path_ecg, Brand.teal),
+              title: 'فاحص الإشارات',
+              subtitle: 'شوف شنو يراقب يوتيوب بأي فيديو نقطة نقطة',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: SignalsScreen()))),
             ),
           ]),
         ),
