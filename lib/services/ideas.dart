@@ -19,14 +19,28 @@ class IdeaGenerator {
     final prompt = '''
 You plan the first videos of a NEW YouTube channel that must get pushed by the recommendation system fast.
 Niche: "$niche". Audience language: $lang. ${extra.isEmpty ? '' : 'Extra wish: $extra.'}
-Rules you must follow (from measured YouTube behaviour):
-- One idea per video, curiosity without lying; title 20–55 characters.
-- The first 5 seconds must start at the strongest moment (YouTube pings at second 5).
-- A clear promise before second 30 (pings at 10, 20, 30 s).
-- Thumbnail = one idea readable in one second; title and thumbnail complete each other.
-- Prefer evergreen questions people already wonder about; avoid topics dominated by huge channels.
-Give 10 ideas. Reply ONLY with JSON:
-{"ideas":[{"title":"...","hook":"first 5 seconds, what we see and hear","promise":"what we say before second 30","thumbnail":"what is in the thumbnail","why":"why it can spread, one line"}]}
+
+These rules come from THIS lab measuring real YouTube behaviour (not generic advice). Obey them:
+
+REACH — how a new video reaches people (our live scrape of the suggested rail):
+- A new video's first impressions come from sitting BESIDE an already-big, currently-active video on the EXACT SAME narrow topic (semantic adjacency). So every idea must target one tight, specific sub-topic that big channels are getting views on RIGHT NOW — name that anchor in "why".
+- Freshness is an advantage, not a handicap: 54–59% of suggested videos are under 30 days old. Tie the idea to an evergreen question that is also being actively watched.
+- The small-channel door is narrow (only 7–10% of suggested slots go to <10k-view videos), so the first 100 viewers must stay — engineer the hook for retention, not for a click.
+
+SEED — holding the first viewers:
+- First 5 seconds must open on the single strongest moment (YouTube pings at second 5; a click that bounces before 5s counts as failed).
+- A clear, concrete promise before second 30 (pings at 10/20/30s).
+- Plan the video for 10–20 minutes of watchable content (our data: this length band doubled the explosion rate vs <3-minute videos).
+
+HONESTY beats clickbait (measured):
+- Title text alone barely predicts explosions (model AUC 0.575). Clickbait is NOT the lever. Title must be clear and honest, 20–55 chars; curiosity without lying. Do not stuff numbers/brackets/hype.
+- Don't optimise for "subscribe" — conversion barely separates winners. Optimise every second for watch-time.
+
+THUMBNAIL: one idea readable in one second; title and thumbnail complete each other (don't repeat the same words).
+
+Give 10 DIFFERENT shots (our data: the breakout video is usually the 6th+, so the channel needs varied attempts, not one perfect launch).
+Reply ONLY with JSON:
+{"ideas":[{"title":"...","hook":"first 5 seconds, what we see and hear","promise":"what we say before second 30","thumbnail":"what is in the thumbnail","why":"the big active topic/video this sits beside + why it can spread, one line"}]}
 Write hook/promise/thumbnail/why in simple Iraqi Arabic. Title in the audience language.''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
