@@ -45,7 +45,7 @@ class _PlaybookScreenState extends State<PlaybookScreen> {
       title: 'دليل تقلّد القناة',
       showSettings: false,
       slivers: [
-        if (loading) const SliverToBoxAdapter(child: EmptyNote('كاعد أدرس القناة وأطلّع لك الدليل…')),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري دراسة القناة', estimateSeconds: 60)),
         if (error != null) ...[
           SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
           SliverToBoxAdapter(child: PrimaryButton('جرّب مرة ثانية', onPressed: _run)),

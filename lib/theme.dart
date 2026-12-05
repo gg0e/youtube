@@ -453,3 +453,53 @@ class EmptyNote extends StatelessWidget {
         child: Text(text, textAlign: TextAlign.center, style: font(14, color: color ?? Palette.of(context).secondary)),
       );
 }
+
+/// An estimated progress bar with a 0–100% counter, for long AI calls that give
+/// no real progress. It climbs toward ~95% over [estimateSeconds] so the user
+/// sees how much is left; it is removed by the parent when the result arrives.
+class AnalyzingBar extends StatefulWidget {
+  const AnalyzingBar(this.label, {super.key, this.estimateSeconds = 75});
+  final String label;
+  final int estimateSeconds;
+  @override
+  State<AnalyzingBar> createState() => _AnalyzingBarState();
+}
+
+class _AnalyzingBarState extends State<AnalyzingBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(seconds: widget.estimateSeconds))..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16)),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, child) {
+            final v = (_c.value * 0.95).clamp(0.0, 0.95);
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(widget.label, style: font(14.5, weight: FontWeight.w600, color: p.text))),
+                Text('${(v * 100).round()}%', style: font(16, weight: FontWeight.w800, color: Brand.red)),
+              ]),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: p.fill, color: Brand.red),
+              ),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}

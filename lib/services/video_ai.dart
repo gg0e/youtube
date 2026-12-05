@@ -65,7 +65,7 @@ class VideoAi {
     if (up.statusCode != 200) throw Exception(_err(up));
     var file = jsonDecode(up.body)['file'] as Map<String, dynamic>;
 
-    onStatus?.call('Gemini كاعد يتفرج على الفيديو…');
+    onStatus?.call('جاري التفرّج على الفيديو…');
     for (var i = 0; i < 60 && file['state'] == 'PROCESSING'; i++) {
       await Future.delayed(const Duration(seconds: 3));
       final r = await http.get(Uri.parse('$_base/v1beta/${file['name']}?key=$key'), headers: iosHeader);

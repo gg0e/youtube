@@ -56,7 +56,7 @@ class _DeconstructScreenState extends State<DeconstructScreen> {
       slivers: [
         SliverToBoxAdapter(
           child: Section(
-            footer: 'Gemini يتفرّج على الفيديو كامل ويفصّله: القصة، المونتاج، الزوايا، الصوت، الكلام، وكل التفاصيل.',
+            footer: 'التطبيق يتفرّج على الفيديو كامل ويفصّله: القصة، المونتاج، الزوايا، الصوت، الكلام، وكل التفاصيل.',
             children: [
               InputRow(controller: link, placeholder: 'رابط فيديو يوتيوب ناجح', icon: CupertinoIcons.link),
               FieldRow(label: 'لغة التحليل', child: Segmented(options: const {true: 'عربي', false: 'إنكليزي'}, value: ar, onChanged: (v) => setState(() => ar = v))),
@@ -64,7 +64,7 @@ class _DeconstructScreenState extends State<DeconstructScreen> {
           ),
         ),
         SliverToBoxAdapter(child: PrimaryButton('فكّك الفيديو', onPressed: _run, loading: loading)),
-        if (loading) const SliverToBoxAdapter(child: EmptyNote('Gemini كاعد يتفرّج على الفيديو ويفككه… ممكن تاخذ دقيقة.')),
+        if (loading) const SliverToBoxAdapter(child: AnalyzingBar('جاري تفكيك الفيديو', estimateSeconds: 90)),
         if (error != null) SliverToBoxAdapter(child: EmptyNote(error!, color: Brand.orange)),
         if (r != null) ...[
           SliverToBoxAdapter(child: _hero(p, r)),

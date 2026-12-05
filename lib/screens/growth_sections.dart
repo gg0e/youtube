@@ -515,7 +515,7 @@ class _WinnersViewState extends State<WinnersView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: GestureDetector(
-          onTap: () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => const DeconstructScreen())),
+          onTap: () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => const Scaffold(body: DeconstructScreen()))),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             const Icon(CupertinoIcons.wand_stars, size: 15, color: Brand.teal),
             const SizedBox(width: 6),
@@ -560,7 +560,7 @@ class _WinnersViewState extends State<WinnersView> {
             const SizedBox(height: 10),
             GestureDetector(
               onTap: () => Navigator.of(context).push(CupertinoPageRoute(
-                  builder: (_) => DeconstructScreen(url: w.v.url, autoRun: true))),
+                  builder: (_) => Scaffold(body: DeconstructScreen(url: w.v.url, autoRun: true)))),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 alignment: Alignment.center,

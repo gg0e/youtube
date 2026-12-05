@@ -95,7 +95,7 @@ class _CompareScreenState extends State<CompareScreen> {
             ),
           ),
           SliverToBoxAdapter(child: PrimaryButton('ليش هذا نجح وهذا لا؟ (تحليل عميق)', onPressed: runDeep, loading: deepLoading)),
-          if (deepLoading) const SliverToBoxAdapter(child: EmptyNote('Gemini كاعد يتفرّج على الفيديوين ويقارنهم…')),
+          if (deepLoading) const SliverToBoxAdapter(child: AnalyzingBar('جاري مقارنة الفيديوين', estimateSeconds: 90)),
           if (deepError != null) SliverToBoxAdapter(child: EmptyNote(deepError!, color: Brand.orange)),
           if (deep != null) ...[
             SliverToBoxAdapter(

@@ -270,9 +270,9 @@ class _VideoCardState extends State<_VideoCard> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Row(children: [
-                Expanded(child: _miniBtn(CupertinoIcons.wand_stars, Brand.teal, 'فكّك الفيديو', () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => DeconstructScreen(url: v.url, autoRun: true))))),
+                Expanded(child: _miniBtn(CupertinoIcons.wand_stars, Brand.teal, 'فكّك الفيديو', () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => Scaffold(body: DeconstructScreen(url: v.url, autoRun: true)))))),
                 const SizedBox(width: 8),
-                Expanded(child: _miniBtn(CupertinoIcons.book_fill, Brand.purple, 'دليل تقلّده', () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => PlaybookScreen(channelInput: v.channelId))))),
+                Expanded(child: _miniBtn(CupertinoIcons.book_fill, Brand.purple, 'دليل تقلّده', () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => Scaffold(body: PlaybookScreen(channelInput: v.channelId)))))),
               ]),
             ),
             InkWell(
