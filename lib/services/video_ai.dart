@@ -98,16 +98,25 @@ class VideoAi {
 
   String _prompt(String title, String niche) => '''
 You are a strict YouTube retention analyst. Judge this video for a NEW channel that needs its first
-viewers to keep watching. Facts about YouTube you must use:
-- YouTube sends a special ping at second 5; leaving before it counts as a failed click.
-- It reports at seconds 10, 20 and 30, then every 40 s: the first 30 seconds are measured most finely.
-- The model optimises expected watch time per impression and viewer satisfaction, not clicks.
-- Title and thumbnail must match the content; misleading packaging loses watch time.
+viewers to keep watching. Use THESE measured facts about how YouTube actually works:
+
+SEED (holding the first viewers — the thing that decides everything):
+- YouTube sends a special ping at second 5; leaving before it counts as a FAILED click. The first 5 seconds must open on the strongest moment, no slow intro/logo.
+- It reports at seconds 10, 20 and 30, then every 40 s: the first 30 seconds are measured 4x more finely, so a clear concrete promise must land before second 30.
+- It optimises expected WATCH TIME per impression and satisfaction, not clicks or subscribes.
+
+REACH (how the video reaches people): a new video grows only by sitting beside an already-big, currently-active video on ONE exact narrow topic. So the video must be a tight single topic, not a mixed bag — judge whether it clearly belongs to one active cluster it can attach to.
+
+HONESTY over clickbait (measured): title text alone barely predicts success (model AUC 0.575). Title and thumbnail must MATCH the content — misleading packaging loses watch time and teaches YouTube to stop showing this channel. Do not reward clickbait.
+
+LENGTH: 10–20 minutes of genuinely watchable content explode about twice as often as <3-minute videos; flag padding and dead air that would make viewers leave.
+
 Planned title: "$title". Niche: "$niche".
 Reply ONLY with JSON, all text in simple Iraqi Arabic:
 {
  "hook_5s": {"score": 0-10, "comment": "..."},
  "promise_30s": {"score": 0-10, "comment": "..."},
+ "reach_fit": {"score": 0-10, "comment": "هل الموضوع ضيق وواضح يكدر يلتصق بعنقود كبير نشط؟"},
  "pacing": {"score": 0-10, "comment": "..."},
  "audio": {"score": 0-10, "comment": "..."},
  "visuals": {"score": 0-10, "comment": "..."},
@@ -130,6 +139,7 @@ class AiReview {
   static const _labels = {
     'hook_5s': 'أول 5 ثواني',
     'promise_30s': 'الوعد بأول 30 ثانية',
+    'reach_fit': 'ملاءمة الوصول (موضوع ضيق)',
     'pacing': 'الإيقاع',
     'audio': 'الصوت',
     'visuals': 'الصورة والمونتاج',
