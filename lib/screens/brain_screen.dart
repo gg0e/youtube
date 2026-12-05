@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'ab_lab_screen.dart';
 import 'predictor_screen.dart';
 import 'signals_screen.dart';
+import 'drift_screen.dart';
 import 'experiments_screen.dart';
 import 'inside_screen.dart';
 import 'weights_screen.dart';
@@ -100,6 +101,12 @@ class _BrainScreenState extends State<BrainScreen> {
               title: 'فاحص الإشارات',
               subtitle: 'شوف شنو يراقب يوتيوب بأي فيديو نقطة نقطة',
               onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: SignalsScreen()))),
+            ),
+            Tile(
+              leading: const IconBadge(CupertinoIcons.radiowaves_left, Brand.orange),
+              title: 'رصد انجراف الخوارزمية',
+              subtitle: 'لقطات دورية تكشف متى يتغيّر سلوك يوتيوب',
+              onTap: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => const Scaffold(body: DriftScreen()))),
             ),
           ]),
         ),
