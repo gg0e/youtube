@@ -10,6 +10,7 @@ import '../services/studio.dart';
 import '../services/winners.dart';
 import '../services/youtube_api.dart';
 import '../theme.dart';
+import 'deconstruct_screen.dart';
 
 // ───────────────────────── 30-day plan ─────────────────────────
 
@@ -511,6 +512,17 @@ class _WinnersViewState extends State<WinnersView> {
         ],
       ),
       PrimaryButton('ابحث عن المحتوى الناجح', onPressed: _find, loading: finding),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: GestureDetector(
+          onTap: () => Navigator.of(context).push(CupertinoPageRoute(builder: (_) => const DeconstructScreen())),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(CupertinoIcons.wand_stars, size: 15, color: Brand.teal),
+            const SizedBox(width: 6),
+            Text('فكّك أي فيديو برابطه', style: font(14, weight: FontWeight.w600, color: Brand.teal)),
+          ]),
+        ),
+      ),
       if (error != null) EmptyNote(error!, color: Brand.orange),
       if (winners.isEmpty && !finding && error == null)
         const EmptyNote('يجيب الفيديوهات اللي تفوّقت على قنواتها هالفترة (يوتيوب دفعها لغرباء)، ويفحص ليش نجحت. يحتاج مفتاح YouTube API.'),
@@ -545,6 +557,21 @@ class _WinnersViewState extends State<WinnersView> {
                   Expanded(child: Text(r, style: font(13, color: p.text))),
                 ]),
               ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(CupertinoPageRoute(
+                  builder: (_) => DeconstructScreen(url: w.v.url, autoRun: true))),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Brand.teal.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(CupertinoIcons.wand_stars, size: 15, color: Brand.teal),
+                  const SizedBox(width: 6),
+                  Text('فكّك هذا الفيديو', style: font(13.5, weight: FontWeight.w700, color: Brand.teal)),
+                ]),
+              ),
+            ),
           ]),
         ),
       );
