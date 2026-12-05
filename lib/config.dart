@@ -3,7 +3,7 @@
 /// with bundle id com.ytlab.youtubeLab, optionally one Web client for the browser preview),
 /// enable "YouTube Analytics API" and "YouTube Data API v3", and add yourself as a test user.
 /// The iOS client id must also be set in ios/Runner/Info.plist (GIDClientID + URL scheme).
-const googleIosClientId = '';
+const googleIosClientId = '136215284104-niu9js8c219gl2ad7mb74ohe7rtjqsc7.apps.googleusercontent.com';
 const googleWebClientId = '';
 
 /// The app's iOS bundle id. Sent as X-Ios-Bundle-Identifier so API keys that are
