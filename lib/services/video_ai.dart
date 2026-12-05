@@ -17,15 +17,17 @@ class VideoAi {
   /// A header that lets iOS-app-restricted keys accept our requests.
   static const iosHeader = {'X-Ios-Bundle-Identifier': iosBundleId};
 
-  /// A lighter model with more free-tier capacity, used if the main one is overloaded.
+  /// Lighter models with more free-tier capacity, tried in turn when the main one
+  /// is overloaded. First is the default fallback.
   static const fallbackModel = 'gemini-flash-lite-latest';
+  static const _fallbackChain = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
 
-  /// Posts a generateContent request with the chosen model, retrying on transient
-  /// "overloaded / UNAVAILABLE" errors and falling back to a lighter model.
-  /// Returns the last HTTP response (caller checks statusCode + errorText).
+  /// Posts a generateContent request, retrying on transient "overloaded /
+  /// UNAVAILABLE / rate-limit" errors and walking a chain of fallback models when
+  /// one is busy. Returns the last HTTP response (caller checks statusCode + errorText).
   static Future<http.Response> genContent(String key, Map<String, dynamic> body) async {
     final primary = await model();
-    final models = <String>[primary, if (primary != fallbackModel) fallbackModel];
+    final models = <String>[primary, ..._fallbackChain.where((m) => m != primary)];
     final payload = jsonEncode(body);
     http.Response? last;
     for (final m in models) {
@@ -38,12 +40,14 @@ class VideoAi {
         if (last.statusCode == 200) return last;
         final b = last.body;
         final transient = last.statusCode == 503 ||
+            last.statusCode == 429 ||
             b.contains('UNAVAILABLE') ||
             b.contains('overloaded') ||
             b.contains('high demand') ||
-            b.contains('try again');
+            b.contains('try again') ||
+            b.contains('RESOURCE_EXHAUSTED');
         if (!transient) return last; // a real error (bad key, bad request) — surface it
-        await Future.delayed(const Duration(seconds: 2));
+        await Future.delayed(Duration(seconds: 2 * (i + 1))); // 2s, then 4s
       }
     }
     return last!;
@@ -138,6 +142,9 @@ class VideoAi {
   static String errorText(dynamic body, int code) {
     final e = body is Map ? body['error'] : null;
     final msg = (e is Map ? e['message'] : null)?.toString() ?? 'خطأ $code';
+    if (code == 503 || code == 429 || msg.contains('UNAVAILABLE') || msg.contains('overloaded') || msg.contains('high demand') || msg.contains('RESOURCE_EXHAUSTED')) {
+      return 'الموديل مزدحم هسه. جرّبنا موديلات احتياطية وما زال مشغول — انتظر دقيقة وجرّب مرة ثانية.';
+    }
     String? reason;
     final det = e is Map ? e['details'] : null;
     if (det is List) {
