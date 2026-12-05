@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config.dart';
+
 class VideoInfo {
   VideoInfo({
     required this.id,
@@ -41,14 +43,19 @@ class YouTubeApi {
   static const _base = 'https://www.googleapis.com/youtube/v3';
   static const keyPref = 'yt_api_key';
 
-  static Future<String?> savedKey() async => (await SharedPreferences.getInstance()).getString(keyPref);
+  static Future<String?> savedKey() async {
+    final k = (await SharedPreferences.getInstance()).getString(keyPref);
+    if (k != null && k.isNotEmpty) return k;
+    return builtInYouTubeKey.isEmpty ? null : builtInYouTubeKey;
+  }
+
   static Future<void> saveKey(String k) async => (await SharedPreferences.getInstance()).setString(keyPref, k.trim());
 
   Future<Map<String, dynamic>> _get(String path, Map<String, String> q) async {
     final key = await savedKey();
     if (key == null || key.isEmpty) throw ApiError('حط مفتاح YouTube API من الإعدادات ⚙️ أول شي.');
     final uri = Uri.parse('$_base/$path').replace(queryParameters: {...q, 'key': key});
-    final r = await http.get(uri);
+    final r = await http.get(uri, headers: {if (iosBundleId.isNotEmpty) 'X-Ios-Bundle-Identifier': iosBundleId});
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode != 200) {
       final msg = (body['error']?['message'] ?? 'خطأ ${r.statusCode}').toString();

@@ -48,7 +48,7 @@ Give 6 concepts, best (most open + best fit) first. Reply ONLY with JSON:
 Write every field in simple Iraqi Arabic except names/titles which follow the audience language.''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {
@@ -106,7 +106,7 @@ Reply ONLY with JSON:
 Write hook/promise/thumbnail/why in simple Iraqi Arabic. Title in the audience language.''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {

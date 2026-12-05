@@ -72,7 +72,7 @@ Reply ONLY with JSON, every field in $lang:
 }''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {
@@ -131,7 +131,7 @@ Reply ONLY with JSON, every field in $lang (keep timestamps as m:ss):
 }''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {

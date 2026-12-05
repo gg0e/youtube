@@ -83,7 +83,7 @@ Reply ONLY with JSON, every field in $lang (titles may stay in the channel's lan
 }''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {
@@ -136,7 +136,7 @@ Give 5 recommendations, best first. Reply ONLY with JSON, all fields in $lang ex
 {"plans":[{"title":"video/series title","modeledOn":"which winning pattern it copies, one line","hook":"first 5 seconds","length":"target minutes + format","cadence":"how often to post","attach":"the winning video/cluster it will sit beside","why":"why it can win now, one line"}]}''';
     final r = await http.post(
       Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...VideoAi.iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {

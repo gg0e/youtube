@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config.dart';
 import '../data/brain.dart';
 import '../services/video_ai.dart';
 import '../services/youtube_api.dart';
@@ -59,6 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+        if (builtInYouTubeKey.isEmpty)
         SliverToBoxAdapter(
           child: Section(
             header: 'مفتاح YouTube API',
@@ -82,6 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
+        if (builtInGeminiKey.isEmpty)
         SliverToBoxAdapter(
           child: Section(
             header: 'مفتاح Gemini (لفحص الفيديو)',

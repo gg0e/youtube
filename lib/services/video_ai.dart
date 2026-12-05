@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config.dart';
+
 /// Sends a video to Google Gemini (the user's own key) and asks it to judge the video
 /// against the lab's rules. Returns structured feedback.
 class VideoAi {
@@ -12,7 +14,14 @@ class VideoAi {
   static const defaultModel = 'gemini-flash-latest';
   static const _base = 'https://generativelanguage.googleapis.com';
 
-  static Future<String?> savedKey() async => (await SharedPreferences.getInstance()).getString(keyPref);
+  /// A header that lets iOS-app-restricted keys accept our requests.
+  static const iosHeader = {'X-Ios-Bundle-Identifier': iosBundleId};
+
+  static Future<String?> savedKey() async {
+    final k = (await SharedPreferences.getInstance()).getString(keyPref);
+    if (k != null && k.isNotEmpty) return k;
+    return builtInGeminiKey.isEmpty ? null : builtInGeminiKey;
+  }
   static Future<void> saveKey(String k) async => (await SharedPreferences.getInstance()).setString(keyPref, k.trim());
   static Future<String> model() async =>
       (await SharedPreferences.getInstance()).getString(modelPref)?.trim().isNotEmpty == true
@@ -34,6 +43,7 @@ class VideoAi {
     final start = await http.post(
       Uri.parse('$_base/upload/v1beta/files?key=$key'),
       headers: {
+        ...iosHeader,
         'X-Goog-Upload-Protocol': 'resumable',
         'X-Goog-Upload-Command': 'start',
         'X-Goog-Upload-Header-Content-Length': '${bytes.length}',
@@ -49,7 +59,7 @@ class VideoAi {
 
     final up = await http.post(
       Uri.parse(uploadUrl),
-      headers: {'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize'},
+      headers: {...iosHeader, 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize'},
       body: bytes,
     );
     if (up.statusCode != 200) throw Exception(_err(up));
@@ -58,7 +68,7 @@ class VideoAi {
     onStatus?.call('Gemini كاعد يتفرج على الفيديو…');
     for (var i = 0; i < 60 && file['state'] == 'PROCESSING'; i++) {
       await Future.delayed(const Duration(seconds: 3));
-      final r = await http.get(Uri.parse('$_base/v1beta/${file['name']}?key=$key'));
+      final r = await http.get(Uri.parse('$_base/v1beta/${file['name']}?key=$key'), headers: iosHeader);
       file = jsonDecode(r.body) as Map<String, dynamic>;
     }
     if (file['state'] != 'ACTIVE') throw Exception('الفيديو ما اكتمل تجهيزه. جرب مرة ثانية.');
@@ -67,7 +77,7 @@ class VideoAi {
     final m = await model();
     final gen = await http.post(
       Uri.parse('$_base/v1beta/models/$m:generateContent?key=$key'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {...iosHeader, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'contents': [
           {
